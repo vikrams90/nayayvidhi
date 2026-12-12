@@ -238,7 +238,9 @@ function isLoopbackAddress(address) {
 }
 
 function isAdminTransportSecure(req) {
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
   return Boolean(req.socket && req.socket.encrypted) ||
+    forwardedProto === 'https' ||
     isLoopbackAddress(req.socket && req.socket.remoteAddress);
 }
 
