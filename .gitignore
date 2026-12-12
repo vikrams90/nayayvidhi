@@ -1,0 +1,31 @@
+# Gradle & Kotlin
+.gradle/
+.kotlin/
+build/
+**/build/
+*.hprof
+
+# Android / Local SDK / Secrets
+local.properties
+*.apk
+*.ap_
+*.aab
+*.dex
+*.jks
+*.keystore
+captures/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Node / Backend runtime data & uploads
+node_modules/
+**/node_modules/
+backend/data/
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db

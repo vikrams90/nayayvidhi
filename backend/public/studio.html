@@ -1,0 +1,3802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FOLIO // DESIGN STUDIO — Editorial Authoring & Layout</title>
+  <style>
+    :root {
+      --bg: #07080B;
+      --surface: #0D0F14;
+      --panel: #12151D;
+      --elevated: #181C26;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #F4F1EA;
+      --muted: #8B91A1;
+      --faint: #565C6E;
+      --accent: #B83A2D;
+      --radius: 12px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    ::selection { background: var(--accent); color: #fff; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .serif { font-family: Georgia, "Times New Roman", serif; }
+    .hidden { display: none !important; }
+
+    /* Ambient top-corner accent glow */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(650px circle at 68% 12%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 65%);
+      z-index: 0;
+      transition: background 0.35s var(--ease);
+    }
+
+    /* ---- TOP COMMAND BAR ---- */
+    header.topbar {
+      position: relative;
+      z-index: 10;
+      height: 54px;
+      flex-shrink: 0;
+      background: rgba(13, 15, 20, 0.88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+    }
+
+    .topbar-left, .topbar-center, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding-right: 10px;
+      border-right: 1px solid var(--border);
+    }
+    .brand-mark {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-family: Georgia, serif;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.3px;
+    }
+    .brand-tag {
+      font-size: 9.5px;
+      letter-spacing: 1.4px;
+      color: var(--muted);
+      padding: 2px 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+
+    .icon-btn, .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s var(--ease);
+      white-space: nowrap;
+    }
+    .icon-btn:hover, .pill-btn:hover {
+      background: rgba(255,255,255,0.07);
+      border-color: var(--border-strong);
+    }
+    .pill-btn.active {
+      background: rgba(255,255,255,0.1);
+      border-color: var(--text);
+    }
+    .icon-btn:disabled, .pill-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+    .btn-publish {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 0 15px;
+      box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+    .btn-publish:hover {
+      background: color-mix(in srgb, var(--accent) 88%, #fff);
+      border-color: rgba(255,255,255,0.45);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--border);
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #34D399; }
+    .status-pill.dirty .status-dot { background: #F59E0B; }
+    .status-pill.dirty { color: #FCD34D; border-color: rgba(245, 158, 11, 0.35); }
+
+    .sync-chip {
+      cursor: pointer;
+      color: #34D399;
+      font-size: 11px;
+    }
+
+    /* ---- MAIN WORKSPACE GRID ---- */
+    .workspace {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 224px minmax(380px, 1fr) 440px 284px;
+      transition: grid-template-columns 0.24s var(--ease);
+    }
+    .workspace.rail-collapsed {
+      grid-template-columns: 0px minmax(420px, 1fr) 450px 290px;
+    }
+    .workspace.inspector-hidden {
+      grid-template-columns: 224px minmax(420px, 1fr) 520px 0px;
+    }
+    .workspace.rail-collapsed.inspector-hidden {
+      grid-template-columns: 0px minmax(460px, 1fr) 580px 0px;
+    }
+    @media (max-width: 1320px) {
+      .workspace { grid-template-columns: 0px minmax(360px, 1fr) 415px 270px; }
+      .workspace.rail-open { grid-template-columns: 215px minmax(340px, 1fr) 400px 260px; }
+      .workspace.inspector-hidden { grid-template-columns: 0px minmax(400px, 1fr) 500px 0px; }
+      .workspace.rail-open.inspector-hidden { grid-template-columns: 215px minmax(380px, 1fr) 480px 0px; }
+    }
+    @media (max-width: 1060px) {
+      body { height: auto; overflow: auto; }
+      .workspace { grid-template-columns: 1fr; overflow: visible; }
+      .rail, .composer-pane, .stage-pane, .inspector-pane { max-height: none; overflow: visible; }
+    }
+
+    /* ---- LEFT RAIL: EDITIONS SHELF ---- */
+    .rail {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .rail-head {
+      padding: 14px 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .micro-label {
+      font-size: 10px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .rail-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .edition-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.16s var(--ease);
+      position: relative;
+    }
+    .edition-row:hover { background: rgba(255,255,255,0.035); border-color: var(--border); }
+    .edition-row.active {
+      background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+    }
+    .mini-cover-thumb {
+      width: 34px;
+      height: 46px;
+      border-radius: 3px 6px 6px 3px;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px;
+      box-shadow: 2px 4px 10px rgba(0,0,0,0.45);
+    }
+    .mini-cover-thumb::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0; width: 4px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.22), rgba(0,0,0,0.35));
+    }
+    .edition-meta { min-width: 0; flex: 1; }
+    .edition-num { font-size: 9.5px; letter-spacing: 1px; color: var(--accent); font-weight: 700; }
+    .edition-title {
+      font-family: Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .edition-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .edition-del {
+      opacity: 0;
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      border: 0;
+      background: rgba(239,68,68,0.14);
+      color: #FCA5A5;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      font-size: 13px;
+    }
+    .edition-row:hover .edition-del { opacity: 1; }
+
+    /* ---- CENTER PANE: CALM EDITORIAL COMPOSER ---- */
+    .composer-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      border-right: 1px solid var(--border);
+    }
+
+    .composer-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(13, 15, 20, 0.55);
+      flex-shrink: 0;
+    }
+    .art-tabs-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0;
+    }
+    .art-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+    .art-tab:hover { color: var(--text); border-color: var(--border-strong); }
+    .art-tab.active {
+      background: var(--elevated);
+      border-color: var(--accent);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .art-tab-del {
+      opacity: 0.55;
+      font-size: 13px;
+      margin-left: 2px;
+    }
+    .art-tab-del:hover { opacity: 1; color: #FCA5A5; }
+
+    .composer-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 28px 90px;
+    }
+    .sheet {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Collapsible Cover Bar */
+    .cover-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      transition: border-color 0.2s;
+    }
+    .cover-bar:hover { border-color: var(--border-strong); }
+    .cover-bar-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .cover-bar-body {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .grow { flex: 1; }
+
+    .field-lbl {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .input-box {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input-box:focus { border-color: var(--text); }
+
+    /* Borderless Article Header Canvas */
+    .story-canvas {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 6px 2px;
+    }
+    .story-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ghost-meta-input {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 4px 7px;
+      font-size: 11px;
+      letter-spacing: 1.1px;
+      outline: none;
+      transition: 0.15s;
+    }
+    .ghost-meta-input:hover, .ghost-meta-input:focus {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    .title-ghost {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      outline: none;
+      font-family: Georgia, serif;
+      font-weight: 700;
+      font-size: 30px;
+      line-height: 1.18;
+      letter-spacing: -0.6px;
+      color: var(--text);
+      padding: 2px 0;
+    }
+    .deck-ghost {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      outline: none;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 15.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      padding: 0 0 6px;
+    }
+    .hero-dropzone {
+      position: relative;
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255,255,255,0.015);
+      transition: 0.18s var(--ease);
+    }
+    .hero-dropzone.dragover {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+
+    /* Clean Notion/Readymag Block Nodes */
+    .blocks-stack { display: flex; flex-direction: column; gap: 2px; }
+    .block-node {
+      position: relative;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      padding: 10px 12px;
+      transition: all 0.16s var(--ease);
+    }
+    .block-node:hover, .block-node:focus-within {
+      background: rgba(255,255,255,0.025);
+      border-color: var(--border);
+    }
+    .block-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      opacity: 0.45;
+      transition: opacity 0.15s;
+    }
+    .block-node:hover .block-toolbar,
+    .block-node:focus-within .block-toolbar {
+      opacity: 1;
+    }
+    .block-type-tag {
+      font-size: 9.5px;
+      letter-spacing: 1.2px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .block-actions { display: flex; gap: 3px; }
+    .tiny-btn {
+      height: 22px;
+      min-width: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .tiny-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .tiny-btn.danger:hover { color: #FCA5A5; border-color: rgba(248,113,113,0.4); }
+
+    .block-textarea {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      outline: none;
+      resize: none;
+      color: var(--text);
+      font-size: 14.5px;
+      line-height: 1.65;
+      overflow: hidden;
+    }
+    .block-heading-input {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      outline: none;
+      font-family: Georgia, serif;
+      font-weight: 700;
+      font-size: 20px;
+      color: var(--text);
+    }
+    .block-quote-wrap {
+      border-left: 3px solid var(--accent);
+      padding-left: 14px;
+    }
+
+    /* Hairline + Insert Divider between blocks */
+    .insert-rail {
+      position: relative;
+      height: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .insert-rail:hover, .insert-rail.open { opacity: 1; }
+    .insert-rail::before {
+      content: "";
+      position: absolute;
+      left: 10px; right: 10px; top: 50%;
+      height: 1px;
+      background: var(--border-strong);
+    }
+    .insert-plus-btn {
+      position: relative;
+      z-index: 2;
+      height: 20px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+    .insert-popover {
+      position: absolute;
+      top: 22px;
+      z-index: 20;
+      display: flex;
+      gap: 4px;
+      padding: 5px;
+      background: var(--elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.65);
+    }
+
+    .bottom-add-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    /* ---- LIVE PROOF STAGE ---- */
+    .stage-pane {
+      background: #090A0E;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .stage-header {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(13, 15, 20, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .seg-group {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.14s;
+    }
+    .seg-btn.active {
+      background: var(--elevated);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .stage-canvas {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      background-image: radial-gradient(rgba(255,255,255,0.055) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Realistic Android Device Mockup */
+    .device-shell {
+      width: 100%;
+      max-width: 374px;
+      min-height: 620px;
+      border-radius: 34px;
+      padding: 10px;
+      background: linear-gradient(155deg, #252936, #13161E 50%, #1C202B);
+      box-shadow: 0 30px 70px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.16);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .device-screen {
+      flex: 1;
+      border-radius: 25px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: #0C0D12;
+      transition: filter 0.25s var(--ease);
+    }
+    .device-screen.optics-EINK { filter: grayscale(100%) contrast(1.08); }
+    .device-screen.optics-SEPIA { filter: sepia(0.32) contrast(0.96) brightness(0.97); }
+    .device-screen.optics-OBSIDIAN { background: #000 !important; }
+
+    .device-hud-top {
+      height: 44px;
+      padding: 8px 14px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      border-bottom: 1px solid rgba(128,128,128,0.16);
+      position: relative;
+      z-index: 2;
+    }
+    .device-notch {
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48px;
+      height: 11px;
+      border-radius: 999px;
+      background: #000;
+    }
+    .device-scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+    }
+    .article-page-box {
+      flex: 1;
+      border-radius: 12px;
+      padding: 18px 15px;
+      position: relative;
+      transition: all 0.2s var(--ease);
+    }
+    .device-hud-bottom {
+      height: 30px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 9.5px;
+      border-top: 1px solid rgba(128,128,128,0.16);
+    }
+
+    /* Full Spread Frame */
+    .spread-shell {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+
+    /* Accurate 4-Corner Editorial Frames matching Android KindleReaderScreen */
+    .frame-CLASSIC_HAIRLINE { border: 1px solid rgba(128,128,128,0.38); }
+    .frame-DOUBLE_PRINT {
+      border: 1.5px solid var(--art-accent, var(--accent));
+      outline: 1px solid rgba(128,128,128,0.35);
+      outline-offset: -5px;
+    }
+    .frame-GLOW_BORDER {
+      border: 1.5px solid var(--art-accent, var(--accent));
+      box-shadow: inset 0 0 28px color-mix(in srgb, var(--art-accent, var(--accent)) 28%, transparent);
+    }
+    .frame-CORNER_BRACKETS {
+      background-image:
+        linear-gradient(var(--art-accent, var(--accent)), var(--art-accent, var(--accent))),
+        linear-gradient(var(--art-accent, var(--accent)), var(--art-accent, var(--accent))),
+        linear-gradient(var(--art-accent, var(--accent)), var(--art-accent, var(--accent))),
+        linear-gradient(var(--art-accent, var(--accent)), var(--art-accent, var(--accent))),
+        linear-gradient(var(--art-accent, var(--accent)), var(--art-accent, var(--accent))),
+        linear-gradient(var(--art-accent, var(--accent)), var(--art-accent, var(--accent))),
+        linear-gradient(var(--art-accent, var(--accent)), var(--art-accent, var(--accent))),
+        linear-gradient(var(--art-accent, var(--accent)), var(--art-accent, var(--accent)));
+      background-size: 22px 2px, 2px 22px;
+      background-position:
+        top left, top left,
+        top right, top right,
+        bottom left, bottom left,
+        bottom right, bottom right;
+      background-repeat: no-repeat;
+    }
+
+    /* Live 3D Magazine Cover Proof */
+    .cover-stage-wrap {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .live-cover-card {
+      width: 268px;
+      aspect-ratio: 3 / 4.2;
+      border-radius: 4px 16px 16px 4px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 16px 26px 56px rgba(0,0,0,0.72);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s var(--ease);
+    }
+    .live-cover-card:hover { transform: perspective(900px) rotateY(-4deg) translateY(-2px); }
+    .live-cover-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0; width: 16px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.24), rgba(0,0,0,0.34), transparent);
+      pointer-events: none;
+    }
+
+    /* ---- RIGHT DESIGN INSPECTOR ---- */
+    .inspector-pane {
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .inspector-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .inspector-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .insp-section { display: flex; flex-direction: column; gap: 9px; }
+
+    .visual-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .visual-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+
+    .schem-card {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: 0.15s var(--ease);
+    }
+    .schem-card:hover { border-color: var(--border-strong); }
+    .schem-card.active {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+    }
+    .schem-box {
+      width: 100%;
+      height: 30px;
+      border-radius: 6px;
+      background: var(--panel);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .schem-lbl { font-size: 10.5px; color: var(--muted); text-align: center; }
+    .schem-card.active .schem-lbl { color: var(--text); font-weight: 600; }
+
+    .swatch-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .color-dot {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid rgba(255,255,255,0.14);
+      transition: transform 0.14s;
+    }
+    .color-dot:hover { transform: scale(1.1); }
+    .color-dot.active { border-color: #fff; transform: scale(1.14); }
+
+    input[type="color"] {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      padding: 1px;
+      cursor: pointer;
+    }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    /* ---- MODALS & TOAST ---- */
+    .modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(5, 6, 9, 0.84);
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 60; padding: 18px;
+    }
+    .modal-card {
+      width: 100%; max-width: 420px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.75);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .history-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; }
+    .history-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+    .publish-validation { padding: 12px 24px; border-bottom: 1px solid rgba(248, 113, 113, 0.3); background: rgba(127, 29, 29, 0.16); }
+    .publish-validation ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+    .publish-validation button { border: 0; padding: 0; background: none; color: #FCA5A5; text-align: left; text-decoration: underline; cursor: pointer; font: inherit; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px; left: 50%; transform: translateX(-50%);
+      background: var(--text); color: #0B0C10;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 90;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-glow"></div>
+
+  <!-- ADMIN-ONLY LOGIN GATE (Readers never sign in) -->
+  <div id="loginModal" class="modal-bg">
+    <div class="modal-card">
+      <div class="row" style="justify-content:space-between;">
+        <span class="mono micro-label" style="color:var(--accent);">Admin Editorial Portal</span>
+        <span class="mono" style="font-size:10px;color:var(--faint);">DB AUTH</span>
+      </div>
+      <div class="serif" style="font-size:26px;font-weight:700;letter-spacing:-0.4px;">FOLIO // DESIGN STUDIO</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.55;">
+        Sign in with your Admin credentials to compose issues, design page frames &amp; covers, upload artwork/videos, and publish to public Android readers.
+      </div>
+      <div>
+        <label class="field-lbl">Admin Username</label>
+        <input id="loginUser" class="input-box" type="text" placeholder="Configured admin username" />
+      </div>
+      <div>
+        <label class="field-lbl">Admin Passcode</label>
+        <input id="loginPass" class="input-box" type="password" placeholder="Configured admin passcode" onkeydown="if(event.key==='Enter') doLogin()" />
+      </div>
+      <div id="loginError" style="color:#FCA5A5;font-size:12px;" class="hidden"></div>
+      <button class="pill-btn btn-publish" style="height:42px;justify-content:center;font-size:13px;" onclick="doLogin()">
+        Unlock Design Studio →
+      </button>
+    </div>
+  </div>
+
+  <!-- SMART PASTE & SPLIT MODAL -->
+  <div id="pasteModal" class="modal-bg hidden" onclick="if(event.target===this) closePasteModal()">
+    <div class="modal-card" style="max-width:740px;">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div class="serif" style="font-size:21px;font-weight:700;">Smart Manuscript Split &amp; Paste</div>
+        <div class="row" style="gap:6px;">
+          <div class="seg-group">
+            <button id="pasteTargetPrimary" class="seg-btn active" onclick="setPasteTarget('primary')">English</button>
+            <button id="pasteTargetSecondary" class="seg-btn" onclick="setPasteTarget('secondary')">Translation (あ/A)</button>
+            <button id="pasteTargetDual" class="seg-btn" onclick="setPasteTarget('dual')">Dual (En + Alt)</button>
+          </div>
+          <button class="pill-btn" style="height:26px;font-size:11px;" onclick="clearPasteInput()">Clear</button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.5;">
+        Supports <code class="mono" style="color:var(--accent);">## Heading</code>, <code class="mono" style="color:var(--accent);">&lt; Pull Quote</code> or <code class="mono" style="color:var(--accent);">&gt; Quote</code>, <code class="mono">NOTE: Callout</code>, <code class="mono">---</code> Divider, Image/YouTube URLs, and auto-splits long walls of text — identically for both languages.
+      </div>
+      <div id="pasteDualMetaRow" class="row hidden" style="gap:8px;">
+        <div style="width:140px;">
+          <label class="field-lbl">Language B</label>
+          <input id="pasteSecLang" class="input-box" type="text" placeholder="Hindi" />
+        </div>
+        <div class="grow">
+          <label class="field-lbl">Translated Headline (Language B)</label>
+          <input id="pasteSecTitle" class="input-box" type="text" placeholder="Translated headline..." />
+        </div>
+      </div>
+      <div id="pasteGridWrap" style="display:grid;grid-template-columns:1fr;gap:10px;">
+        <div id="pastePrimaryCol">
+          <label id="pastePrimaryLabel" class="field-lbl hidden">English Manuscript</label>
+          <textarea id="pasteInput" class="input-box" rows="10"
+            oninput="updatePastePreviewCount()"
+            onpaste="handleModalRichPaste(event)"
+            placeholder="Paste or edit manuscript here..."></textarea>
+        </div>
+        <div id="pasteSecondaryCol" class="hidden">
+          <label class="field-lbl">Translated Manuscript (Language B)</label>
+          <textarea id="pasteInputSecondary" class="input-box" rows="10"
+            oninput="updatePastePreviewCount()"
+            onpaste="handleModalRichPaste(event)"
+            placeholder="Paste translated manuscript here (uses same ## Heading, < Quote, NOTE:, --- markup)..."></textarea>
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <span id="pasteSummary" class="mono" style="font-size:10.5px;color:var(--muted);">0 blocks detected</span>
+        <div class="seg-group">
+          <button id="pasteModeReplace" class="seg-btn active" onclick="setPasteApplyMode('replace')">Replace Article</button>
+          <button id="pasteModeAppend" class="seg-btn" onclick="setPasteApplyMode('append')">Append Below</button>
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="pill-btn" onclick="closePasteModal()">Cancel</button>
+        <button class="pill-btn btn-publish" onclick="applySmartPaste()">Apply Split Blocks →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN PASSCODE MODAL -->
+  <div id="passModal" class="modal-bg hidden" onclick="if(event.target===this) closePassModal()">
+    <div class="modal-card" style="max-width:390px;">
+      <div class="serif" style="font-size:20px;font-weight:700;">Admin Passcode</div>
+      <div style="font-size:12px;color:var(--muted);">Update your Admin login passcode stored in the backend database.</div>
+      <div>
+        <label class="field-lbl">Current Passcode</label>
+        <input id="curPassInput" class="input-box" type="password" />
+      </div>
+      <div>
+        <label class="field-lbl">New Passcode (4+ chars)</label>
+        <input id="newPassInput" class="input-box" type="password" />
+      </div>
+      <div id="passMsg" style="font-size:12px;" class="hidden"></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button class="pill-btn" onclick="closePassModal()">Close</button>
+        <button class="pill-btn btn-publish" onclick="saveNewPasscode()">Update Passcode</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="historyModal" class="modal-bg hidden" onclick="if(event.target===this) closeHistoryModal()">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="row" style="justify-content:space-between;">
+        <div class="serif" style="font-size:21px;font-weight:700;">Revision History</div>
+        <span id="historyCount" class="mono" style="font-size:10px;color:var(--muted);"></span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);">Private browser-local snapshots for this edition. The newest 20 revisions are kept on this device.</div>
+      <div id="historyList" class="history-list"></div>
+      <div class="row" style="justify-content:space-between;">
+        <button class="pill-btn" style="color:#FCA5A5;" onclick="clearRevisionHistory()">Clear history</button>
+        <button class="pill-btn" onclick="closeHistoryModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- TOP COMMAND BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-btn" onclick="toggleRail()" title="Toggle Editions Shelf">☰ Editions</button>
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span class="brand-name">FOLIO</span>
+        <span class="mono brand-tag">STUDIO</span>
+      </div>
+      <div id="dirtyStatus" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="dirtyLabel">Synced</span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <button id="connBadge" class="pill-btn mono sync-chip" onclick="copyServerUrl()" title="Click to copy URL for Android viewer app">
+        Sync URL...
+      </button>
+    </div>
+
+    <div class="topbar-right">
+      <button id="undoBtn" class="pill-btn" onclick="undoStudio()" disabled title="Undo (Ctrl/Cmd + Z)">↶ Undo</button>
+      <button id="redoBtn" class="pill-btn" onclick="redoStudio()" disabled title="Redo (Ctrl/Cmd + Shift + Z)">↷ Redo</button>
+      <button class="pill-btn" onclick="openHistoryModal()" title="Browser-local revision history">History</button>
+      <button id="toggleInspectorBtn" class="pill-btn" onclick="toggleInspector()" title="Show or Hide Design &amp; Cover Panel">◫ Hide Design</button>
+      <button class="pill-btn" onclick="newDigitalIssue()">+ New Issue</button>
+      <button class="pill-btn" onclick="launchBlueprint()">✦ Blueprint</button>
+      <button class="pill-btn btn-publish" onclick="publishCurrentIssue()" title="Ctrl/Cmd + S">Publish Edition →</button>
+      <button class="icon-btn" onclick="openPassModal()" title="Admin Security">⚙</button>
+      <button class="icon-btn" onclick="logout()" title="Sign Out">Sign Out</button>
+    </div>
+  </header>
+
+  <div id="publishValidation" class="publish-validation hidden" role="alert"></div>
+
+  <!-- 4-ZONE PRECISION WORKSPACE -->
+  <div id="workspace" class="workspace">
+
+    <!-- ZONE 1: EDITIONS RAIL -->
+    <aside class="rail">
+      <div class="rail-head">
+        <span class="mono micro-label">Editions Shelf</span>
+        <span id="issueCountBadge" class="mono" style="font-size:10px;color:var(--faint);">0</span>
+      </div>
+      <div id="issuesSidebar" class="rail-list"></div>
+    </aside>
+
+    <!-- ZONE 2: DISTRACTION-FREE EDITORIAL COMPOSER -->
+    <main class="composer-pane">
+      <div class="composer-subbar">
+        <div id="articleTabs" class="art-tabs-strip"></div>
+        <button class="pill-btn" style="height:28px;font-size:11px;" onclick="addArticle()">+ Essay</button>
+      </div>
+
+      <div class="composer-scroll">
+        <div class="sheet">
+
+          <!-- Collapsible Cover Identity Strip -->
+          <div class="cover-bar">
+            <div class="cover-bar-summary" onclick="toggleCoverDrawer()">
+              <div class="row" style="min-width:0;">
+                <div id="coverMiniSwatch" class="mini-cover-thumb" style="width:28px;height:36px;"></div>
+                <div style="min-width:0;">
+                  <div class="mono" style="font-size:10px;color:var(--accent);" id="coverSummaryNum">ISSUE 01</div>
+                  <div class="serif" style="font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="coverSummaryTitle">Untitled Edition</div>
+                </div>
+              </div>
+              <span class="mono" style="font-size:10.5px;color:var(--muted);" id="coverToggleChevron">Edit Cover ▾</span>
+            </div>
+
+            <div id="coverDrawerBody" class="cover-bar-body hidden">
+              <div class="row">
+                <div style="width:76px;">
+                  <label class="field-lbl">No.</label>
+                  <input id="issueNum" class="input-box" type="text" oninput="syncIssueMeta(); markDirty(); renderAllPreviews();" />
+                </div>
+                <div class="grow">
+                  <label class="field-lbl">Edition Date</label>
+                  <input id="issueDate" class="input-box" type="text" placeholder="DEC 2026" oninput="syncIssueMeta(); markDirty(); renderAllPreviews();" />
+                </div>
+                <label class="pill-btn" style="margin-top:18px;cursor:pointer;">
+                  + Cover Photo
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadCoverPhoto(event)" />
+                </label>
+                <button id="clearCoverImgBtn" class="pill-btn hidden" style="margin-top:18px;color:#FCA5A5;" onclick="clearCoverPhoto()">Clear</button>
+                <button id="restoreCoverBtn" class="pill-btn hidden" style="margin-top:18px;color:#34D399;" onclick="restoreCoverBackup(0)">↺ Restore Old</button>
+              </div>
+              <div>
+                <label class="field-lbl">Magazine Headline</label>
+                <input id="issueTitle" class="input-box" type="text" oninput="syncIssueMeta(); markDirty(); renderAllPreviews();" />
+              </div>
+              <div>
+                <label class="field-lbl">Cover Subtitle</label>
+                <input id="issueSubtitle" class="input-box" type="text" oninput="syncIssueMeta(); markDirty(); renderAllPreviews();" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Writing Surface -->
+          <div class="story-canvas">
+            <div class="story-eyebrow">
+              <input id="artCategory" class="ghost-meta-input mono" style="color:var(--accent);font-weight:700;width:130px;" placeholder="SECTION" oninput="syncArtMeta(); markDirty(); renderAllPreviews();" />
+              <span style="color:var(--faint);">•</span>
+              <input id="artAuthor" class="ghost-meta-input mono" style="color:var(--muted);width:170px;" placeholder="By Author" oninput="syncArtMeta(); markDirty(); renderAllPreviews();" />
+              <div style="flex:1;"></div>
+              <button id="bilingualToggleBtn" class="pill-btn" style="height:26px;font-size:11px;" onclick="toggleBilingualDrawer()">あ/A Bilingual</button>
+              <button id="magicCardToggleBtn" class="pill-btn" style="height:26px;font-size:11px;" onclick="toggleMagicCardDrawer()">✦ Magic Card</button>
+              <button class="pill-btn" style="height:26px;font-size:11px;" onclick="openPasteModal()">✦ Paste &amp; Split</button>
+            </div>
+
+            <input id="artTitle" class="title-ghost" type="text" placeholder="Article Headline..." oninput="syncArtMeta(); markDirty(); renderAllPreviews();" />
+            <input id="artDeck" class="deck-ghost" type="text" placeholder="Write a compelling subtitle / standfirst..." oninput="syncArtMeta(); markDirty(); renderAllPreviews();" />
+
+            <!-- Drag & Drop Hero Image Strip -->
+            <div id="heroDropzone" class="hero-dropzone"
+                 ondragover="event.preventDefault(); this.classList.add('dragover')"
+                 ondragleave="this.classList.remove('dragover')"
+                 ondrop="handleDropHero(event)">
+              <div id="heroDropInfo" class="row" style="min-width:0;flex:1;"></div>
+              <div class="row">
+                <label class="pill-btn" style="height:28px;font-size:11px;cursor:pointer;">
+                  Upload Hero
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadHeroImg(event)" />
+                </label>
+                <button id="clearHeroBtn" class="tiny-btn danger hidden" onclick="clearHeroImg()" title="Remove hero image">×</button>
+              </div>
+            </div>
+
+            <!-- Collapsible Bilingual Edition Translation Header (Elements show inline in timeline below) -->
+            <div id="bilingualDrawer" class="cover-bar hidden" style="margin-top:4px;">
+              <div class="row" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+                <span class="mono micro-label" style="color:var(--accent);">Bilingual Mode (Element-by-Element)</span>
+                <div class="row" style="gap:5px;">
+                  <button class="tiny-btn" onclick="openPasteModal('secondary')">✦ Split Paste Element-by-Element</button>
+                  <button class="tiny-btn" onclick="toggleBilingualDrawer()">Hide</button>
+                </div>
+              </div>
+              <div class="row" style="gap:5px;margin-bottom:8px;flex-wrap:wrap;">
+                <span class="mono" style="font-size:10px;color:var(--muted);">Supported Languages:</span>
+                <button class="tiny-btn" onclick="setSecondaryLangPreset('Hindi')">Hindi</button>
+                <button class="tiny-btn" onclick="setSecondaryLangPreset('English')">English</button>
+              </div>
+              <div class="row" style="margin-bottom:4px;">
+                <div style="width:130px;">
+                  <label class="field-lbl">Language B</label>
+                  <input id="artSecLang" class="input-box" type="text" placeholder="Hindi / English" oninput="syncArtMeta(); markDirty(); renderBlocksTimeline(); renderAllPreviews();" />
+                </div>
+                <div class="grow">
+                  <label class="field-lbl">Translated Headline</label>
+                  <input id="artSecTitle" class="input-box" type="text" placeholder="Translated article headline..." oninput="syncArtMeta(); markDirty(); renderAllPreviews();" />
+                </div>
+              </div>
+              <div style="font-size:10.5px;color:var(--muted);margin-bottom:6px;">
+                Each Headline, Paragraph, Quote &amp; Callout below now shows its own translation box — paste full translations directly into any block to fill element-by-element.
+              </div>
+              <details style="margin-top:4px;">
+                <summary class="mono" style="font-size:10px;color:var(--muted);cursor:pointer;">Legacy / Bulk Secondary Text Fallback</summary>
+                <textarea id="artSecBody" class="input-box" rows="3" style="margin-top:6px;"
+                  placeholder="Optional bulk secondary manuscript..."
+                  oninput="syncArtMeta(); markDirty(); renderAllPreviews();"
+                  onpaste="handleSecondaryRichPaste(event)"></textarea>
+              </details>
+            </div>
+
+            <!-- Collapsible Magic Card Brief Editor -->
+            <div id="magicCardDrawer" class="cover-bar hidden" style="margin-top:4px;border-color:color-mix(in srgb, var(--accent) 45%, var(--border));">
+              <div class="row" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+                <span class="mono micro-label" style="color:var(--accent);">✦ Magic Card Brief Element</span>
+                <div class="row" style="gap:5px;">
+                  <button class="tiny-btn" onclick="autoFillMagicCard()">⚡ Auto-Fill from Essay</button>
+                  <button class="tiny-btn" onclick="toggleMagicCardDrawer()">Hide</button>
+                </div>
+              </div>
+              <div style="font-size:11px;color:var(--muted);line-height:1.45;margin-bottom:8px;">
+                Readers tap <strong style="color:var(--text);">✦ Brief</strong> to view this card. Leave blank to auto-extract from pull-quotes &amp; 3 key sentences, or customize below:
+              </div>
+              <div style="margin-bottom:8px;">
+                <label class="field-lbl">Core Thesis / Anchor Quote</label>
+                <input id="artMagicThesis" class="input-box" type="text" placeholder="Main argument or pull quote..." oninput="syncArtMeta(); markDirty(); renderAllPreviews();" />
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <label class="field-lbl" style="margin-bottom:0;">Key Takeaways (up to 3)</label>
+                <input id="artMagicT1" class="input-box" type="text" placeholder="01 Key takeaway..." oninput="syncArtMeta(); markDirty(); renderAllPreviews();" />
+                <input id="artMagicT2" class="input-box" type="text" placeholder="02 Key takeaway..." oninput="syncArtMeta(); markDirty(); renderAllPreviews();" />
+                <input id="artMagicT3" class="input-box" type="text" placeholder="03 Key takeaway..." oninput="syncArtMeta(); markDirty(); renderAllPreviews();" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Rich Block Timeline -->
+          <div id="blocksTimeline" class="blocks-stack"></div>
+
+          <!-- Single Calm Block Composer Bar -->
+          <div class="bottom-add-bar">
+            <span class="mono micro-label" style="margin-right:4px;">Add</span>
+            <button class="pill-btn" style="height:28px;font-size:11px;" onclick="insertBlock('PARAGRAPH')">¶ Paragraph</button>
+            <button class="pill-btn" style="height:28px;font-size:11px;" onclick="insertBlock('HEADING')">H2 Heading</button>
+            <button class="pill-btn" style="height:28px;font-size:11px;" onclick="insertBlock('INLINE_IMAGE')">⬒ Image</button>
+            <button class="pill-btn" style="height:28px;font-size:11px;" onclick="insertBlock('VIDEO')">▶ Video</button>
+            <button class="pill-btn" style="height:28px;font-size:11px;" onclick="insertBlock('QUOTE')">“ Quote</button>
+            <button class="pill-btn" style="height:28px;font-size:11px;" onclick="insertBlock('CALLOUT')">▣ Callout</button>
+            <button class="pill-btn" style="height:28px;font-size:11px;" onclick="insertBlock('DIVIDER')">❦ Divider</button>
+            <button class="pill-btn" style="height:28px;font-size:11px;color:var(--accent);" onclick="openMagicCardDrawer()">✦ Magic Card</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ZONE 3: LIVE INTERACTIVE ANDROID PROOF STAGE -->
+    <section class="stage-pane">
+      <div class="stage-header">
+        <div class="seg-group">
+          <button id="prevModePhone" class="seg-btn active" onclick="setPreviewMode('phone')">Phone</button>
+          <button id="prevModeGallery" class="seg-btn" onclick="setPreviewMode('gallery')">Gallery Card</button>
+          <button id="prevModeCover" class="seg-btn" onclick="setPreviewMode('cover')">Cover</button>
+          <button id="prevModeSpread" class="seg-btn" onclick="setPreviewMode('spread')">Spread</button>
+        </div>
+        <div class="seg-group" title="Simulate Android Kindle Color Modes">
+          <button id="optEDITORIAL" class="seg-btn active" onclick="setOptics('EDITORIAL')">Color</button>
+          <button id="optOBSIDIAN" class="seg-btn" onclick="setOptics('OBSIDIAN')">OLED</button>
+          <button id="optSEPIA" class="seg-btn" onclick="setOptics('SEPIA')">Sepia</button>
+          <button id="optEINK" class="seg-btn" onclick="setOptics('EINK')">E-Ink</button>
+        </div>
+        <button id="previewBilingualBtn" class="pill-btn hidden" style="height:28px;font-size:11px;" onclick="togglePreviewBilingual()">あ/A</button>
+        <button id="previewMagicBtn" class="pill-btn" style="height:28px;font-size:11px;" onclick="togglePreviewMagicCard()" title="Preview Magic Card Brief">✦ Brief</button>
+      </div>
+
+      <div id="previewStage" class="stage-canvas"></div>
+    </section>
+
+    <!-- ZONE 4: VISUAL DESIGN INSPECTOR -->
+    <aside class="inspector-pane">
+      <div class="inspector-tabs">
+        <button id="inspTabArticle" class="seg-btn grow active" onclick="setInspectorScope('article')">Article Design</button>
+        <button id="inspTabCover" class="seg-btn grow" onclick="setInspectorScope('cover')">Cover &amp; Issue</button>
+        <button class="tiny-btn" onclick="toggleInspector()" title="Hide Design/Cover Studio">×</button>
+      </div>
+      <div id="inspectorBody" class="inspector-scroll"></div>
+    </aside>
+
+  </div>
+
+  <script>
+    let authToken = '';
+    try { localStorage.removeItem('folio_web_token'); } catch {}
+    let issues = [];
+    let currentIssue = null;
+    let activeArtIdx = 0;
+    let previewMode = 'phone'; // 'phone' | 'gallery' | 'cover' | 'spread'
+    let opticsMode = 'EDITORIAL'; // 'EDITORIAL' | 'OBSIDIAN' | 'SEPIA' | 'EINK'
+    let inspectorScope = 'article'; // 'article' | 'cover'
+    let isDirty = false;
+    let openInsertIdx = null;
+    let primarySyncUrl = window.location.origin;
+    let undoStack = [];
+    let redoStack = [];
+    let committedSnap = null;
+    let typingSnapTimer = null;
+    let localSaveTimer = null;
+    let localDraftSaved = false;
+    let localStorageError = false;
+    let previewBilingual = false;
+    let previewMagicCard = false;
+    let bilingualEditorOpen = false;
+    let pasteTarget = 'primary'; // 'primary' | 'secondary' | 'dual'
+    const coverBackupsByIssue = {};
+    let svgEditBackedUpIssueId = null;
+    const LOCAL_DRAFTS_KEY = 'folio_studio_drafts_v1';
+    const LOCAL_REVISIONS_KEY = 'folio_studio_revisions_v1';
+    const MAX_LOCAL_REVISIONS = 20;
+
+    const BG_STYLES = [
+      { id: 'DEFAULT', label: 'Theme', bg: '#F5F5F3', fg: '#111111', muted: '#555555', grad: 'linear-gradient(135deg,#F5F5F3,#DCDAD2)' },
+      { id: 'OBSIDIAN_NOIR', label: 'Obsidian', bg: '#0E1016', fg: '#F3F4F6', muted: '#9CA3AF', grad: '#0E1016' },
+      { id: 'WARM_PARCHMENT', label: 'Parchment', bg: '#F6EFE0', fg: '#281F16', muted: '#6B5A48', grad: '#F6EFE0' },
+      { id: 'MIDNIGHT_GRADIENT', label: 'Midnight', bg: '#0A1020', fg: '#E5ECF6', muted: '#8EA1BD', grad: 'radial-gradient(circle at 30% 25%, #1E3A5F, #0A1020)' },
+      { id: 'EMERALD_SLATE', label: 'Emerald', bg: '#0B1915', fg: '#E6F4EE', muted: '#86B09F', grad: '#0B1915' },
+      { id: 'CUSTOM_COLOR', label: 'Custom', bg: null, fg: null, muted: null, grad: 'conic-gradient(#B83A2D,#F59E0B,#10B981,#3B82F6,#8B5CF6,#B83A2D)' }
+    ];
+    const FRAME_STYLES = [
+      { id: 'NONE', label: 'None' },
+      { id: 'CLASSIC_HAIRLINE', label: 'Hairline' },
+      { id: 'DOUBLE_PRINT', label: 'Double Print' },
+      { id: 'CORNER_BRACKETS', label: 'HUD Corners' },
+      { id: 'GLOW_BORDER', label: 'Neon Glow' }
+    ];
+    const COVER_STYLES = [
+      { id: 'SWISS', label: 'Swiss Print', bg: '#F4F1EA', fg: '#121212' },
+      { id: 'CLASSIC', label: 'Parchment', bg: '#EFE6D5', fg: '#221A12' },
+      { id: 'NOCTURNE', label: 'Nocturne', bg: '#0D0D0F', fg: '#F5F5F7' },
+      { id: 'EDITORIAL', label: 'Bold Accent', bg: 'accent', fg: '#FFFFFF' },
+      { id: 'HOLO_GLASS', label: 'Holo Wire', bg: '#070B14', fg: '#E2E8F0' }
+    ];
+    const MEDIA_FRAMES = [
+      { id: 'CLEAN', label: 'Edge-to-Edge' },
+      { id: 'EDITORIAL_BORDER', label: 'Print Mat' },
+      { id: 'POLAROID', label: 'Print Card' },
+      { id: 'CINEMA_GLOW', label: 'Cinema Frame' }
+    ];
+    const FONT_CHOICES = [
+      { id: 'SERIF', label: 'Serif', sample: 'Ag' },
+      { id: 'SANS', label: 'Sans', sample: 'Ag' },
+      { id: 'MONO', label: 'Mono', sample: 'Ag' }
+    ];
+    const ACCENTS = ['#B83A2D', '#D97706', '#10B981', '#0EA5E9', '#6366F1', '#EC4899'];
+    const CUSTOM_BGS = ['#12131A', '#1B1117', '#0D1B18', '#1A1710', '#F5EFE2', '#EAF0F6'];
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function readLocalMap(key) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || '{}');
+        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function updateDirtyStatus() {
+      const pill = document.getElementById('dirtyStatus');
+      const lbl = document.getElementById('dirtyLabel');
+      pill.classList.toggle('dirty', isDirty);
+      lbl.textContent = !isDirty ? 'Synced' : localStorageError ? 'Local save failed' : localDraftSaved ? 'Draft saved locally' : 'Unsaved changes';
+    }
+
+    function scheduleLocalPersistence() {
+      if (!currentIssue) return;
+      clearTimeout(localSaveTimer);
+      localSaveTimer = setTimeout(persistLocalChanges, 800);
+    }
+
+    function persistLocalChanges() {
+      if (!currentIssue) return;
+      const snap = serializeStudioSnap();
+      const now = new Date().toISOString();
+      try {
+        const drafts = readLocalMap(LOCAL_DRAFTS_KEY);
+        drafts[currentIssue.id] = { issue: JSON.parse(JSON.stringify(currentIssue)), activeArtIdx, savedAt: now };
+        localStorage.setItem(LOCAL_DRAFTS_KEY, JSON.stringify(drafts));
+        localDraftSaved = true;
+        localStorageError = false;
+        updateDirtyStatus();
+      } catch (error) {
+        localDraftSaved = false;
+        localStorageError = true;
+        updateDirtyStatus();
+        return;
+      }
+      try {
+        const revisions = readLocalMap(LOCAL_REVISIONS_KEY);
+        const entries = Array.isArray(revisions[currentIssue.id]) ? revisions[currentIssue.id] : [];
+        if (!entries.length || entries[0].snapshot !== snap) {
+          entries.unshift({
+            snapshot: snap,
+            savedAt: now,
+            issueTitle: currentIssue.title || 'Untitled edition',
+            articleTitle: currentIssue.articles?.[activeArtIdx]?.title || 'Untitled article'
+          });
+          revisions[currentIssue.id] = entries.slice(0, MAX_LOCAL_REVISIONS);
+          localStorage.setItem(LOCAL_REVISIONS_KEY, JSON.stringify(revisions));
+        }
+      } catch {}
+    }
+
+    function latestLocalDraft() {
+      const drafts = readLocalMap(LOCAL_DRAFTS_KEY);
+      return Object.keys(drafts)
+        .map((id) => drafts[id])
+        .filter((draft) => draft && draft.issue && draft.issue.id)
+        .sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')))[0] || null;
+    }
+
+    function clearLocalDraft(issueId) {
+      if (!issueId) return;
+      const drafts = readLocalMap(LOCAL_DRAFTS_KEY);
+      delete drafts[issueId];
+      try { localStorage.setItem(LOCAL_DRAFTS_KEY, JSON.stringify(drafts)); } catch {}
+    }
+
+    function clearLocalIssueData(issueId) {
+      clearLocalDraft(issueId);
+      const revisions = readLocalMap(LOCAL_REVISIONS_KEY);
+      delete revisions[issueId];
+      try { localStorage.setItem(LOCAL_REVISIONS_KEY, JSON.stringify(revisions)); } catch {}
+    }
+
+    function markDirty(state = true, skipHistory = false) {
+      isDirty = state;
+      if (state) {
+        localDraftSaved = false;
+        localStorageError = false;
+        scheduleLocalPersistence();
+      } else {
+        clearTimeout(localSaveTimer);
+        localDraftSaved = false;
+        localStorageError = false;
+      }
+      updateDirtyStatus();
+      if (state && !skipHistory) {
+        scheduleTypingUndo();
+      }
+    }
+
+    function openHistoryModal() {
+      if (isDirty) {
+        clearTimeout(localSaveTimer);
+        persistLocalChanges();
+      }
+      renderRevisionHistory();
+      document.getElementById('historyModal').classList.remove('hidden');
+    }
+
+    function closeHistoryModal() {
+      document.getElementById('historyModal').classList.add('hidden');
+    }
+
+    function renderRevisionHistory() {
+      const listEl = document.getElementById('historyList');
+      const entries = currentIssue ? (readLocalMap(LOCAL_REVISIONS_KEY)[currentIssue.id] || []) : [];
+      document.getElementById('historyCount').textContent = `${entries.length}/${MAX_LOCAL_REVISIONS} revisions`;
+      if (!entries.length) {
+        listEl.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px 0;">No local revisions yet. Changes are captured after a short pause while editing.</div>';
+        return;
+      }
+      listEl.innerHTML = entries.map((entry, idx) => {
+        const date = new Date(entry.savedAt);
+        const timeLabel = Number.isNaN(date.getTime()) ? 'Unknown time' : date.toLocaleString();
+        return `<div class="history-item">
+          <div style="min-width:0;">
+            <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(entry.issueTitle || 'Untitled edition')}</div>
+            <div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(entry.articleTitle || 'Untitled article')} · ${esc(timeLabel)}</div>
+          </div>
+          <button class="pill-btn" onclick="restoreRevision(${idx})">Restore</button>
+        </div>`;
+      }).join('');
+    }
+
+    function clearRevisionHistory() {
+      if (!currentIssue || !confirm('Clear browser-local revision history for this edition?')) return;
+      const revisions = readLocalMap(LOCAL_REVISIONS_KEY);
+      delete revisions[currentIssue.id];
+      try {
+        localStorage.setItem(LOCAL_REVISIONS_KEY, JSON.stringify(revisions));
+        renderRevisionHistory();
+        showToast('Revision history cleared');
+      } catch {
+        showToast('Could not clear local revision history');
+      }
+    }
+
+    function restoreRevision(index) {
+      if (!currentIssue) return;
+      const revisions = readLocalMap(LOCAL_REVISIONS_KEY);
+      const entries = revisions[currentIssue.id] || [];
+      const chosen = entries[index];
+      if (!chosen) return;
+      flushUndoStep();
+      applySnapshotString(chosen.snapshot);
+      markDirty(true, true);
+      closeHistoryModal();
+      showToast('Revision restored locally');
+    }
+
+    function focusValidationField(field, articleIndex) {
+      if (typeof articleIndex === 'number') {
+        switchArticle(articleIndex);
+        if (field === 'content') field = 'artTitle';
+      } else if (field.indexOf('issue') === 0) {
+        document.getElementById('coverDrawerBody').classList.remove('hidden');
+        document.getElementById('coverToggleChevron').textContent = 'Hide Cover ▴';
+      }
+      const target = document.getElementById(field);
+      if (target) {
+        target.focus();
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function toggleRail() {
+      const ws = document.getElementById('workspace');
+      if (window.innerWidth <= 1320) ws.classList.toggle('rail-open');
+      else ws.classList.toggle('rail-collapsed');
+    }
+
+    function toggleInspector() {
+      const ws = document.getElementById('workspace');
+      const hidden = ws.classList.toggle('inspector-hidden');
+      const btn = document.getElementById('toggleInspectorBtn');
+      if (btn) btn.textContent = hidden ? '◫ Show Design/Cover' : '◫ Hide Design';
+    }
+
+    function togglePreviewBilingual() {
+      previewBilingual = !previewBilingual;
+      if (previewBilingual) previewMagicCard = false;
+      renderAllPreviews();
+    }
+    function togglePreviewMagicCard() {
+      previewMagicCard = !previewMagicCard;
+      const btn = document.getElementById('previewMagicBtn');
+      if (btn) btn.classList.toggle('active', previewMagicCard);
+      renderAllPreviews();
+    }
+
+    function serializeStudioSnap() {
+      return currentIssue ? JSON.stringify({ issue: currentIssue, activeArtIdx }) : null;
+    }
+
+    function updateUndoButtons() {
+      const u = document.getElementById('undoBtn');
+      const r = document.getElementById('redoBtn');
+      if (u) {
+        u.disabled = undoStack.length === 0;
+        u.title = `Undo (${undoStack.length} step${undoStack.length === 1 ? '' : 's'})`;
+      }
+      if (r) {
+        r.disabled = redoStack.length === 0;
+        r.title = `Redo (${redoStack.length} step${redoStack.length === 1 ? '' : 's'})`;
+      }
+    }
+
+    function resetUndoHistory() {
+      clearTimeout(typingSnapTimer);
+      undoStack = [];
+      redoStack = [];
+      committedSnap = serializeStudioSnap();
+      svgEditBackedUpIssueId = null;
+      updateUndoButtons();
+    }
+
+    function flushUndoStep() {
+      clearTimeout(typingSnapTimer);
+      if (!currentIssue) return;
+      const now = serializeStudioSnap();
+      if (!committedSnap) {
+        committedSnap = now;
+        return;
+      }
+      if (now !== committedSnap) {
+        undoStack.push(committedSnap);
+        if (undoStack.length > 60) undoStack.shift();
+        redoStack = [];
+        committedSnap = now;
+        updateUndoButtons();
+      }
+    }
+
+    function scheduleTypingUndo() {
+      clearTimeout(typingSnapTimer);
+      typingSnapTimer = setTimeout(() => {
+        flushUndoStep();
+      }, 650);
+    }
+
+    function applySnapshotString(snapStr) {
+      const parsed = JSON.parse(snapStr);
+      currentIssue = parsed.issue;
+      activeArtIdx = Math.max(0, Math.min(parsed.activeArtIdx || 0, (currentIssue.articles || []).length - 1));
+      committedSnap = snapStr;
+      svgEditBackedUpIssueId = null;
+      document.documentElement.style.setProperty('--accent', currentIssue.accentHex || '#B83A2D');
+      populateEditor();
+      renderSidebar();
+      markDirty(true, true);
+      updateUndoButtons();
+    }
+
+    function undoStudio() {
+      if (!currentIssue) return;
+      flushUndoStep();
+      if (undoStack.length === 0) return;
+      const prev = undoStack.pop();
+      redoStack.push(committedSnap);
+      applySnapshotString(prev);
+      showToast('Undid last change');
+    }
+
+    function redoStudio() {
+      if (!currentIssue || redoStack.length === 0) return;
+      const next = redoStack.pop();
+      undoStack.push(committedSnap);
+      applySnapshotString(next);
+      showToast('Redid change');
+    }
+
+    function getCoverBackups(issueId) {
+      return (issueId && coverBackupsByIssue[issueId]) ? coverBackupsByIssue[issueId] : [];
+    }
+
+    function backupCurrentCover(label = 'Previous Cover') {
+      if (!currentIssue) return;
+      const img = (currentIssue.coverImagePath || '').trim();
+      const svg = (currentIssue.coverSvg || '').trim();
+      if (!img && !svg) return;
+      const list = coverBackupsByIssue[currentIssue.id] || (coverBackupsByIssue[currentIssue.id] = []);
+      const top = list[0];
+      if (top && top.coverImagePath === img && top.coverSvg === svg && top.coverStyle === currentIssue.coverStyle) {
+        return;
+      }
+      list.unshift({
+        coverImagePath: img,
+        coverSvg: svg,
+        coverStyle: currentIssue.coverStyle || 'SWISS',
+        accentHex: currentIssue.accentHex || '#B83A2D',
+        label: img ? (svg ? `${label} (Photo + SVG)` : `${label} (Photo)`) : `${label} (SVG)`,
+        timeStr: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      if (list.length > 8) list.pop();
+      updateCoverSummaryStrip();
+    }
+
+    function ensureSvgBackupBeforeEdit() {
+      if (!currentIssue || svgEditBackedUpIssueId === currentIssue.id) return;
+      svgEditBackedUpIssueId = currentIssue.id;
+      if ((currentIssue.coverSvg || '').trim() || (currentIssue.coverImagePath || '').trim()) {
+        backupCurrentCover('Before SVG Edit');
+      }
+    }
+
+    function restoreCoverBackup(idx = 0) {
+      if (!currentIssue) return;
+      const list = getCoverBackups(currentIssue.id);
+      const chosen = list[idx];
+      if (!chosen) return;
+      flushUndoStep();
+      const currentSnapshot = {
+        coverImagePath: (currentIssue.coverImagePath || '').trim(),
+        coverSvg: (currentIssue.coverSvg || '').trim(),
+        coverStyle: currentIssue.coverStyle || 'SWISS',
+        accentHex: currentIssue.accentHex || '#B83A2D',
+        label: currentIssue.coverImagePath ? 'Replaced Photo' : 'Replaced SVG',
+        timeStr: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      list.splice(idx, 1);
+      if (currentSnapshot.coverImagePath || currentSnapshot.coverSvg) {
+        list.unshift(currentSnapshot);
+      }
+      currentIssue.coverImagePath = chosen.coverImagePath || '';
+      currentIssue.coverSvg = chosen.coverSvg || '';
+      if (chosen.coverStyle) currentIssue.coverStyle = chosen.coverStyle;
+      svgEditBackedUpIssueId = null;
+      markDirty(true, true);
+      updateCoverSummaryStrip();
+      renderSidebar();
+      renderInspector();
+      renderAllPreviews();
+      flushUndoStep();
+      showToast('Restored previous cover');
+    }
+
+    function toggleCoverDrawer() {
+      const body = document.getElementById('coverDrawerBody');
+      const chev = document.getElementById('coverToggleChevron');
+      const open = body.classList.toggle('hidden');
+      chev.textContent = open ? 'Edit Cover ▾' : 'Hide Cover ▴';
+    }
+
+    async function boot() {
+      fetchServerInfo();
+      window.addEventListener('pagehide', () => {
+        if (isDirty) persistLocalChanges();
+      });
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          if (authToken && currentIssue) publishCurrentIssue();
+        }
+        const tag = (e.target && e.target.tagName) || '';
+        const inText = tag === 'INPUT' || tag === 'TEXTAREA';
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          if (e.shiftKey) {
+            e.preventDefault();
+            redoStudio();
+          } else if (!inText) {
+            e.preventDefault();
+            undoStudio();
+          }
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y' && !inText) {
+          e.preventDefault();
+          redoStudio();
+        }
+        if (e.key === 'Escape') {
+          closePasteModal();
+          closePassModal();
+          closeHistoryModal();
+          if (openInsertIdx !== null) {
+            openInsertIdx = null;
+            renderBlocksTimeline();
+          }
+        }
+      });
+
+    }
+
+    async function fetchServerInfo() {
+      try {
+        const info = await fetch('/api/server-info').then((r) => r.json());
+        primarySyncUrl = (info.lanUrls && info.lanUrls[0]) || info.localUrl || window.location.origin;
+        document.getElementById('connBadge').textContent = `Android URL: ${primarySyncUrl}`;
+      } catch {}
+    }
+
+    function copyServerUrl() {
+      navigator.clipboard?.writeText(primarySyncUrl);
+      showToast(`Copied ${primarySyncUrl} for Android Viewer`);
+    }
+
+    async function doLogin() {
+      const username = document.getElementById('loginUser').value.trim();
+      const passcode = document.getElementById('loginPass').value.trim();
+      const errEl = document.getElementById('loginError');
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, passcode })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Invalid Admin credentials.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      authToken = data.token;
+      errEl.classList.add('hidden');
+      document.getElementById('loginModal').classList.add('hidden');
+      await loadIssues();
+      showToast('Admin Studio unlocked');
+    }
+
+    async function logout() {
+      if (authToken) {
+        await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${authToken}` } });
+      }
+      authToken = '';
+      document.getElementById('loginModal').classList.remove('hidden');
+    }
+
+    function openPassModal() { document.getElementById('passModal').classList.remove('hidden'); }
+    function closePassModal() { document.getElementById('passModal').classList.add('hidden'); }
+    async function saveNewPasscode() {
+      const currentPasscode = document.getElementById('curPassInput').value;
+      const newPasscode = document.getElementById('newPassInput').value;
+      const msgEl = document.getElementById('passMsg');
+      const res = await fetch('/api/admin/passcode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ currentPasscode, newPasscode })
+      });
+      const out = await res.json();
+      msgEl.classList.remove('hidden');
+      if (!res.ok) {
+        msgEl.style.color = '#FCA5A5';
+        msgEl.textContent = out.error || 'Could not update passcode';
+      } else {
+        msgEl.style.color = '#34D399';
+        msgEl.textContent = 'Passcode updated in database.';
+        document.getElementById('curPassInput').value = '';
+        document.getElementById('newPassInput').value = '';
+      }
+    }
+
+    async function loadIssues() {
+      const res = await fetch('/api/issues');
+      if (!res.ok) return;
+      const data = await res.json();
+      issues = data.issues || [];
+      if (!currentIssue && issues.length > 0) {
+        const draft = latestLocalDraft();
+        if (draft) {
+          if (issues.some((issue) => issue.id === draft.issue.id)) selectIssue(draft.issue.id);
+          else restoreLocalDraft(draft);
+        } else {
+          selectIssue(issues[0].id);
+        }
+      } else if (!currentIssue) {
+        const draft = latestLocalDraft();
+        if (draft) restoreLocalDraft(draft);
+        else newDigitalIssue();
+      } else {
+        renderSidebar();
+      }
+    }
+
+    function selectIssue(id) {
+      const found = issues.find((i) => i.id === id);
+      if (!found) return;
+      if (currentIssue && isDirty) persistLocalChanges();
+      renderPublishValidation([]);
+      const savedDraft = readLocalMap(LOCAL_DRAFTS_KEY)[id];
+      currentIssue = savedDraft?.issue ? JSON.parse(JSON.stringify(savedDraft.issue)) : JSON.parse(JSON.stringify(found));
+      if (!currentIssue.articles || currentIssue.articles.length === 0) {
+        currentIssue.articles = [makeBlankArticle()];
+      }
+      activeArtIdx = savedDraft ? Math.max(0, Math.min(savedDraft.activeArtIdx || 0, currentIssue.articles.length - 1)) : 0;
+      document.documentElement.style.setProperty('--accent', currentIssue.accentHex || '#B83A2D');
+      populateEditor();
+      renderSidebar();
+      markDirty(Boolean(savedDraft));
+      if (savedDraft) {
+        localDraftSaved = true;
+        updateDirtyStatus();
+      }
+      resetUndoHistory();
+    }
+
+    function restoreLocalDraft(draft) {
+      if (!draft || !draft.issue) return;
+      currentIssue = JSON.parse(JSON.stringify(draft.issue));
+      if (!currentIssue.articles || currentIssue.articles.length === 0) currentIssue.articles = [makeBlankArticle()];
+      activeArtIdx = Math.max(0, Math.min(draft.activeArtIdx || 0, currentIssue.articles.length - 1));
+      document.documentElement.style.setProperty('--accent', currentIssue.accentHex || '#B83A2D');
+      populateEditor();
+      renderSidebar();
+      markDirty(true, true);
+      localDraftSaved = true;
+      updateDirtyStatus();
+      resetUndoHistory();
+      showToast('Restored browser-local draft');
+    }
+
+    function makeBlankArticle() {
+      return {
+        id: 'art-' + Date.now(),
+        category: 'ESSAY',
+        title: 'Untitled Essay',
+        deck: '',
+        author: 'Editorial Staff',
+        date: currentIssue?.date || 'DEC 2026',
+        imagePath: '',
+        backgroundStyle: 'DEFAULT',
+        customBackgroundHex: '#12131A',
+        backgroundImagePath: '',
+        bgScrimAlpha: 0.78,
+        frameStyle: 'NONE',
+        fontChoice: 'SERIF',
+        dropCapEnabled: true,
+        accentHex: currentIssue?.accentHex || '#B83A2D',
+        blocks: [{ id: 'b-' + Date.now(), type: 'PARAGRAPH', text: '' }]
+      };
+    }
+
+    function newDigitalIssue() {
+      renderPublishValidation([]);
+      const nextNum = String(issues.length + 1).padStart(2, '0');
+      currentIssue = {
+        id: 'issue-' + Date.now(),
+        number: nextNum,
+        type: 'DIGITAL',
+        title: 'New Magazine Issue',
+        subtitle: 'Curated essays & rich media stories.',
+        date: 'DEC 2026',
+        coverStyle: 'SWISS',
+        accentHex: '#B83A2D',
+        coverImagePath: '',
+        articles: [makeBlankArticle()]
+      };
+      activeArtIdx = 0;
+      document.documentElement.style.setProperty('--accent', currentIssue.accentHex);
+      populateEditor();
+      renderSidebar();
+      markDirty(true, true);
+      resetUndoHistory();
+    }
+
+    function launchBlueprint() {
+      renderPublishValidation([]);
+      const nextNum = String(issues.length + 1).padStart(2, '0');
+      currentIssue = {
+        id: 'issue-' + Date.now(),
+        number: nextNum,
+        type: 'DIGITAL',
+        title: 'Post-Noise Instruments',
+        subtitle: 'Tactile hardware, calm typography & deliberate spaces.',
+        date: 'DEC 2026',
+        coverStyle: 'HOLO_GLASS',
+        accentHex: '#0EA5E9',
+        coverImagePath: '',
+        articles: [
+          {
+            id: 'bp-1-' + Date.now(),
+            category: 'MANIFESTO',
+            title: 'Interfaces That Respect Your Horizon',
+            deck: 'Why calm digital publications abandon clutter for quiet optical precision.',
+            author: 'Sora Takahashi',
+            date: 'DEC 2026',
+            imagePath: '',
+            backgroundStyle: 'MIDNIGHT_GRADIENT',
+            customBackgroundHex: '#0A1020',
+            backgroundImagePath: '',
+            bgScrimAlpha: 0.78,
+            frameStyle: 'CORNER_BRACKETS',
+            fontChoice: 'SERIF',
+            dropCapEnabled: true,
+            accentHex: '#0EA5E9',
+            blocks: [
+              { id: 'b1', type: 'PARAGRAPH', text: 'For more than a decade, software equated engagement with interruption. Modern editorial design reverses that equation cleanly.' },
+              { id: 'b2', type: 'HEADING', text: 'Spatial Quietude' },
+              { id: 'b3', type: 'QUOTE', text: 'The future of reading is not faster scrolling—it is deeper stillness on glass.' },
+              { id: 'b4', type: 'CALLOUT', title: 'DESIGN NOTE', text: 'Pair Midnight Aura backgrounds with HUD Corner Brackets for essays on systems and hardware.' }
+            ]
+          }
+        ]
+      };
+      activeArtIdx = 0;
+      document.documentElement.style.setProperty('--accent', currentIssue.accentHex);
+      populateEditor();
+      renderSidebar();
+      markDirty(true, true);
+      resetUndoHistory();
+      showToast('Blueprint loaded — customize & publish!');
+    }
+
+    function coverColorsFor(issue) {
+      const acc = issue.accentHex || '#B83A2D';
+      const st = COVER_STYLES.find((c) => c.id === issue.coverStyle) || COVER_STYLES[0];
+      return {
+        bg: st.bg === 'accent' ? acc : st.bg,
+        fg: st.fg,
+        accent: acc
+      };
+    }
+
+    function formatBytes(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function renderSidebar() {
+      document.getElementById('issueCountBadge').textContent = issues.length;
+      const el = document.getElementById('issuesSidebar');
+      el.innerHTML = issues.map((item) => {
+        const c = coverColorsFor(item);
+        const active = currentIssue && item.id === currentIssue.id;
+        const sizeLabel = formatBytes(item.sizeBytes || JSON.stringify(item).length);
+        return `
+          <div class="edition-row ${active ? 'active' : ''}" onclick="selectIssue('${item.id}')">
+            <div class="mini-cover-thumb" style="background:${c.bg};color:${c.fg};">
+              ${item.coverImagePath ? `<img src="${esc(item.coverImagePath)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.65;" />` : ''}
+              <span class="mono" style="position:relative;font-size:7px;font-weight:700;color:${c.accent};">${esc(item.number)}</span>
+              <span class="serif" style="position:relative;font-size:7px;font-weight:700;line-height:1;overflow:hidden;">${esc((item.title || '').slice(0, 12))}</span>
+            </div>
+            <div class="edition-meta">
+              <div class="row" style="justify-content:space-between;gap:4px;">
+                <span class="mono edition-num">NO. ${esc(item.number)}</span>
+                <span class="mono" style="font-size:9px;color:var(--muted);padding:1px 5px;border-radius:4px;background:rgba(255,255,255,0.05);border:1px solid var(--border);">${sizeLabel}</span>
+              </div>
+              <div class="edition-title">${esc(item.title)}</div>
+              <div class="edition-sub">${(item.articles || []).length} essay${(item.articles || []).length === 1 ? '' : 's'}</div>
+            </div>
+            <button class="edition-del" onclick="event.stopPropagation(); deleteIssue('${item.id}')" title="Delete edition">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateEditor() {
+      if (!currentIssue) return;
+      document.getElementById('issueNum').value = currentIssue.number || '';
+      document.getElementById('issueDate').value = currentIssue.date || '';
+      document.getElementById('issueTitle').value = currentIssue.title || '';
+      document.getElementById('issueSubtitle').value = currentIssue.subtitle || '';
+      updateCoverSummaryStrip();
+      renderArticleTabs();
+      populateArticleFields();
+      renderInspector();
+      renderAllPreviews();
+    }
+
+    function updateCoverSummaryStrip() {
+      if (!currentIssue) return;
+      const c = coverColorsFor(currentIssue);
+      const sw = document.getElementById('coverMiniSwatch');
+      sw.style.background = c.bg;
+      sw.style.color = c.fg;
+      sw.innerHTML = currentIssue.coverImagePath
+        ? `<img src="${esc(currentIssue.coverImagePath)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />`
+        : `<span class="mono" style="position:relative;font-size:7px;color:${c.accent};margin:auto;">${esc(currentIssue.number)}</span>`;
+      document.getElementById('coverSummaryNum').textContent = `ISSUE ${currentIssue.number || '01'} • ${currentIssue.date || 'DEC 2026'}`;
+      document.getElementById('coverSummaryTitle').textContent = currentIssue.title || 'Untitled Edition';
+      document.getElementById('clearCoverImgBtn').classList.toggle('hidden', !currentIssue.coverImagePath);
+      const restoreBtn = document.getElementById('restoreCoverBtn');
+      if (restoreBtn) {
+        const backups = getCoverBackups(currentIssue.id);
+        restoreBtn.classList.toggle('hidden', backups.length === 0);
+        if (backups.length > 0) {
+          restoreBtn.title = `Restore ${backups[0].label} (${backups[0].timeStr})`;
+        }
+      }
+    }
+
+    function renderArticleTabs() {
+      const el = document.getElementById('articleTabs');
+      const arts = currentIssue.articles || [];
+      el.innerHTML = arts.map((a, idx) => `
+        <button class="art-tab ${idx === activeArtIdx ? 'active' : ''}" onclick="switchArticle(${idx})">
+          <span class="mono" style="font-size:10px;opacity:0.7;">${String(idx + 1).padStart(2, '0')}</span>
+          <span>${esc((a.title || 'Untitled').slice(0, 18))}</span>
+          ${arts.length > 1 ? `<span class="art-tab-del" onclick="event.stopPropagation(); removeArticle(${idx})">×</span>` : ''}
+        </button>
+      `).join('');
+    }
+
+    function switchArticle(idx) {
+      activeArtIdx = idx;
+      populateArticleFields();
+      renderArticleTabs();
+      renderInspector();
+      renderAllPreviews();
+    }
+
+    function addArticle() {
+      flushUndoStep();
+      currentIssue.articles.push(makeBlankArticle());
+      markDirty(true, true);
+      switchArticle(currentIssue.articles.length - 1);
+      flushUndoStep();
+    }
+
+    function removeArticle(idx) {
+      if (currentIssue.articles.length <= 1) return;
+      flushUndoStep();
+      currentIssue.articles.splice(idx, 1);
+      if (activeArtIdx >= currentIssue.articles.length) activeArtIdx = currentIssue.articles.length - 1;
+      markDirty(true, true);
+      switchArticle(activeArtIdx);
+      flushUndoStep();
+    }
+
+    function ensureArtBlocks(art) {
+      if (Array.isArray(art.blocks) && art.blocks.length > 0) return art.blocks;
+      const paras = (art.body || '').split(/\n\s*\n/).filter(Boolean).map((p, i) => {
+        if (p.startsWith('## ')) return { id: 'b' + i, type: 'HEADING', text: p.slice(3).trim() };
+        return { id: 'b' + i, type: 'PARAGRAPH', text: p.trim() };
+      });
+      art.blocks = paras.length ? paras : [{ id: 'b0', type: 'PARAGRAPH', text: '' }];
+      return art.blocks;
+    }
+
+    function populateArticleFields() {
+      const art = currentIssue.articles[activeArtIdx];
+      if (!art) return;
+      ensureArtBlocks(art);
+      document.getElementById('artTitle').value = art.title || '';
+      document.getElementById('artDeck').value = art.deck || '';
+      document.getElementById('artCategory').value = art.category || 'ESSAY';
+      document.getElementById('artAuthor').value = art.author || '';
+      document.getElementById('artSecLang').value = art.secondaryLangLabel || '';
+      document.getElementById('artSecTitle').value = art.secondaryTitle || '';
+      document.getElementById('artSecBody').value = art.secondaryBody || '';
+      document.getElementById('artMagicThesis').value = art.magicThesis || '';
+      const tks = Array.isArray(art.magicTakeaways) ? art.magicTakeaways : [];
+      document.getElementById('artMagicT1').value = tks[0] || '';
+      document.getElementById('artMagicT2').value = tks[1] || '';
+      document.getElementById('artMagicT3').value = tks[2] || '';
+      renderHeroDropzone();
+      renderBlocksTimeline();
+    }
+
+    function renderHeroDropzone() {
+      const art = currentIssue.articles[activeArtIdx];
+      const info = document.getElementById('heroDropInfo');
+      const clr = document.getElementById('clearHeroBtn');
+      if (art.imagePath) {
+        info.innerHTML = `
+          <img src="${esc(art.imagePath)}" style="width:44px;height:32px;object-fit:cover;border-radius:6px;" />
+          <div style="min-width:0;">
+            <div style="font-size:12px;font-weight:600;">Lead Hero Artwork</div>
+            <div class="mono" style="font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(art.imagePath)}</div>
+          </div>
+        `;
+        clr.classList.remove('hidden');
+      } else {
+        info.innerHTML = `<span style="font-size:12px;color:var(--muted);">Drop a lead hero photo here, or upload →</span>`;
+        clr.classList.add('hidden');
+      }
+    }
+
+    function syncIssueMeta() {
+      currentIssue.number = document.getElementById('issueNum').value;
+      currentIssue.date = document.getElementById('issueDate').value;
+      currentIssue.title = document.getElementById('issueTitle').value;
+      currentIssue.subtitle = document.getElementById('issueSubtitle').value;
+      updateCoverSummaryStrip();
+      renderSidebar();
+    }
+
+    function toggleBilingualDrawer() {
+      const drawer = document.getElementById('bilingualDrawer');
+      const nowHidden = drawer.classList.toggle('hidden');
+      bilingualEditorOpen = !nowHidden;
+      const btn = document.getElementById('bilingualToggleBtn');
+      if (btn) btn.classList.toggle('active', bilingualEditorOpen);
+      renderBlocksTimeline();
+    }
+
+    function toggleMagicCardDrawer() {
+      const drawer = document.getElementById('magicCardDrawer');
+      const nowHidden = drawer.classList.toggle('hidden');
+      const btn = document.getElementById('magicCardToggleBtn');
+      if (btn) btn.classList.toggle('active', !nowHidden);
+    }
+
+    function openMagicCardDrawer() {
+      const drawer = document.getElementById('magicCardDrawer');
+      drawer.classList.remove('hidden');
+      const btn = document.getElementById('magicCardToggleBtn');
+      if (btn) btn.classList.add('active');
+      drawer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function autoFillMagicCard() {
+      const art = currentIssue?.articles?.[activeArtIdx];
+      if (!art) return;
+      flushUndoStep();
+      const blocks = art.blocks || [];
+      const firstQuote = blocks.find((b) => b.type === 'QUOTE' && (b.text || '').trim());
+      const thesis = (art.pullQuote || '').trim() || (firstQuote?.text || '').trim() || (art.deck || '').trim();
+      const sents = [];
+      blocks.filter((b) => b.type === 'PARAGRAPH' || b.type === 'CALLOUT').forEach((b) => {
+        String(b.text || '').split(/(?<=[.!?])\s+/).forEach((s) => {
+          const clean = s.trim();
+          if (clean.length >= 42 && clean.length <= 210 && clean !== thesis && !sents.includes(clean)) {
+            sents.push(clean);
+          }
+        });
+      });
+      sents.sort((a, b) => {
+        const sa = (a.length >= 70 && a.length <= 155) ? 3 : 1;
+        const sb = (b.length >= 70 && b.length <= 155) ? 3 : 1;
+        return sb - sa;
+      });
+      const top3 = sents.slice(0, 3);
+      document.getElementById('artMagicThesis').value = thesis;
+      document.getElementById('artMagicT1').value = top3[0] || '';
+      document.getElementById('artMagicT2').value = top3[1] || '';
+      document.getElementById('artMagicT3').value = top3[2] || '';
+      syncArtMeta();
+      markDirty(true, true);
+      renderAllPreviews();
+      flushUndoStep();
+      showToast('Magic Card auto-filled from article');
+    }
+
+    function setSecondaryLangPreset(langName) {
+      flushUndoStep();
+      const inp = document.getElementById('artSecLang');
+      inp.value = langName;
+      syncArtMeta();
+      markDirty(true, true);
+      renderAllPreviews();
+      flushUndoStep();
+    }
+
+    function insertSecondarySnippet(snippet) {
+      flushUndoStep();
+      const el = document.getElementById('artSecBody');
+      const cur = el.value || '';
+      const prefix = cur.trim() ? (cur.endsWith('\n\n') ? '' : (cur.endsWith('\n') ? '\n' : '\n\n')) : '';
+      el.value = cur + prefix + snippet + '\n\n';
+      syncArtMeta();
+      markDirty(true, true);
+      renderAllPreviews();
+      flushUndoStep();
+      el.focus();
+    }
+
+    function formatSecondaryBody() {
+      const el = document.getElementById('artSecBody');
+      const parsed = parseSmartManuscript(el.value || '');
+      if (!parsed.length) {
+        showToast('Paste translation text first');
+        return;
+      }
+      flushUndoStep();
+      el.value = serializeBlocksToSmartText(parsed);
+      syncArtMeta();
+      markDirty(true, true);
+      renderAllPreviews();
+      flushUndoStep();
+      showToast(`Formatted ${parsed.length} bilingual blocks`);
+    }
+
+    function handleSecondaryRichPaste(e) {
+      const plain = e.clipboardData?.getData('text/plain') || '';
+      const html = e.clipboardData?.getData('text/html') || '';
+      let source = plain;
+      const hasMarkup = /(^|\n)\s*(#{1,6}|[<>]|---|NOTE:|CALLOUT:)/i.test(plain);
+      if (!hasMarkup && html && /<(h[1-6]|blockquote|hr|p|li)\b/i.test(html)) {
+        const converted = htmlToSmartMarkup(html);
+        if (converted) source = converted;
+      }
+      if (!source || (!source.includes('\n') && source.length < 460 && !hasMarkup)) {
+        return;
+      }
+      const parsed = parseSmartManuscript(source);
+      if (!parsed.length) return;
+      e.preventDefault();
+      flushUndoStep();
+      const el = e.target;
+      const formatted = serializeBlocksToSmartText(parsed);
+      const start = el.selectionStart ?? el.value.length;
+      const end = el.selectionEnd ?? el.value.length;
+      const before = el.value.slice(0, start);
+      const after = el.value.slice(end);
+      const sepBefore = before.trim() && !before.endsWith('\n\n') ? '\n\n' : '';
+      const sepAfter = after.trim() && !after.startsWith('\n\n') ? '\n\n' : '';
+      el.value = before + sepBefore + formatted + sepAfter + after;
+      syncArtMeta();
+      markDirty(true, true);
+      renderAllPreviews();
+      flushUndoStep();
+      showToast(`Smart-split ${parsed.length} translation block${parsed.length === 1 ? '' : 's'}`);
+    }
+
+    function syncArtMeta() {
+      const art = currentIssue.articles[activeArtIdx];
+      if (!art) return;
+      art.title = document.getElementById('artTitle').value;
+      art.deck = document.getElementById('artDeck').value;
+      art.category = document.getElementById('artCategory').value.toUpperCase();
+      art.author = document.getElementById('artAuthor').value;
+      art.secondaryLangLabel = document.getElementById('artSecLang').value.trim();
+      art.secondaryTitle = document.getElementById('artSecTitle').value;
+      art.secondaryBody = document.getElementById('artSecBody').value;
+      art.magicThesis = (document.getElementById('artMagicThesis')?.value || '').trim();
+      art.magicTakeaways = [
+        document.getElementById('artMagicT1')?.value || '',
+        document.getElementById('artMagicT2')?.value || '',
+        document.getElementById('artMagicT3')?.value || ''
+      ].map((s) => s.trim()).filter(Boolean);
+      renderArticleTabs();
+    }
+
+    function autoGrow(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.max(36, el.scrollHeight) + 'px';
+    }
+
+    function toggleInsertMenu(idx) {
+      openInsertIdx = (openInsertIdx === idx) ? null : idx;
+      renderBlocksTimeline();
+    }
+
+    function renderBlocksTimeline() {
+      const art = currentIssue.articles[activeArtIdx];
+      const blocks = ensureArtBlocks(art);
+      const container = document.getElementById('blocksTimeline');
+
+      const insertBar = (idx) => `
+        <div class="insert-rail ${openInsertIdx === idx ? 'open' : ''}">
+          <button class="insert-plus-btn mono" onclick="event.stopPropagation(); toggleInsertMenu(${idx})">+ Insert</button>
+          ${openInsertIdx === idx ? `
+            <div class="insert-popover">
+              <button class="tiny-btn" onclick="insertBlock('PARAGRAPH', ${idx})">Text</button>
+              <button class="tiny-btn" onclick="insertBlock('HEADING', ${idx})">H2</button>
+              <button class="tiny-btn" onclick="insertBlock('INLINE_IMAGE', ${idx})">Image</button>
+              <button class="tiny-btn" onclick="insertBlock('VIDEO', ${idx})">Video</button>
+              <button class="tiny-btn" onclick="insertBlock('QUOTE', ${idx})">Quote</button>
+              <button class="tiny-btn" onclick="insertBlock('CALLOUT', ${idx})">Callout</button>
+              <button class="tiny-btn" onclick="insertBlock('DIVIDER', ${idx})">Divider</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      container.innerHTML = blocks.map((b, idx) => {
+        let bodyHtml = '';
+        if (b.type === 'PARAGRAPH') {
+          bodyHtml = `<textarea class="block-textarea" rows="2" oninput="autoGrow(this); updateBlockText(${idx}, this.value)" onpaste="handleDirectBlockPaste(${idx}, event)" placeholder="Write or paste paragraph (## heading, < quote)...">${esc(b.text || '')}</textarea>`;
+        } else if (b.type === 'HEADING') {
+          bodyHtml = `<input type="text" class="block-heading-input" value="${esc(b.text || '')}" oninput="updateBlockText(${idx}, this.value)" placeholder="Section subheading..." />`;
+        } else if (b.type === 'QUOTE') {
+          bodyHtml = `<div class="block-quote-wrap"><textarea class="block-textarea serif" style="font-style:italic;font-size:16px;" rows="2" oninput="autoGrow(this); updateBlockText(${idx}, this.value)" placeholder="Pull quote text...">${esc(b.text || '')}</textarea></div>`;
+        } else if (b.type === 'CALLOUT') {
+          bodyHtml = `
+            <div style="border:1px solid color-mix(in srgb, var(--accent) 45%, transparent);border-radius:10px;padding:10px;background:rgba(255,255,255,0.02);display:flex;flex-direction:column;gap:6px;">
+              <input type="text" class="mono" style="background:transparent;border:0;outline:none;font-size:10.5px;color:var(--accent);font-weight:700;" value="${esc(b.title || '')}" placeholder="CALLOUT LABEL" oninput="updateBlockField(${idx}, 'title', this.value)" />
+              <textarea class="block-textarea" rows="2" oninput="autoGrow(this); updateBlockText(${idx}, this.value)" placeholder="Callout note...">${esc(b.text || '')}</textarea>
+            </div>
+          `;
+        } else if (b.type === 'INLINE_IMAGE') {
+          bodyHtml = `
+            <div class="row" style="gap:10px;" ondragover="event.preventDefault()" ondrop="handleDropBlockImage(${idx}, event)">
+              ${b.mediaUrl ? `<img src="${esc(b.mediaUrl)}" style="width:68px;height:68px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" />` : `<div style="width:68px;height:68px;border-radius:8px;border:1px dashed var(--border-strong);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);">Photo</div>`}
+              <div class="grow" style="display:flex;flex-direction:column;gap:6px;">
+                <input type="text" class="input-box" value="${esc(b.mediaUrl || '')}" placeholder="Image URL or drag/upload file..." oninput="updateBlockField(${idx}, 'mediaUrl', this.value)" />
+                <input type="text" class="input-box" value="${esc(b.caption || '')}" placeholder="Editorial caption..." oninput="updateBlockField(${idx}, 'caption', this.value)" />
+              </div>
+              <label class="pill-btn" style="cursor:pointer;">Upload<input type="file" accept="image/*" class="hidden" onchange="uploadBlockMedia(${idx}, event)" /></label>
+            </div>
+          `;
+        } else if (b.type === 'VIDEO') {
+          bodyHtml = `
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <input type="text" class="input-box" value="${esc(b.mediaUrl || '')}" placeholder="YouTube or Vimeo embed URL (streams cleanly, zero server storage)..." oninput="updateBlockField(${idx}, 'mediaUrl', this.value)" />
+              <input type="text" class="input-box" value="${esc(b.caption || '')}" placeholder="Clip headline..." oninput="updateBlockField(${idx}, 'caption', this.value)" />
+            </div>
+          `;
+        } else if (b.type === 'DIVIDER') {
+          bodyHtml = `<div style="display:flex;align-items:center;gap:12px;padding:4px 0;"><div style="flex:1;height:1px;background:var(--border);"></div><span style="color:var(--accent);">❦</span><div style="flex:1;height:1px;background:var(--border);"></div></div>`;
+        }
+
+        let secHtml = '';
+        const showElemBil = bilingualEditorOpen || Boolean((b.secondaryText || '').trim() || (b.secondaryTitle || '').trim());
+        const secLang = art.secondaryLangLabel || 'Language B';
+        if (showElemBil && ['PARAGRAPH', 'HEADING', 'QUOTE', 'CALLOUT'].includes(b.type)) {
+          secHtml = `
+            <div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.12);display:flex;flex-direction:column;gap:5px;">
+              <span class="mono" style="font-size:9px;color:var(--accent);letter-spacing:0.8px;">あ/A ${esc(secLang.toUpperCase())} ELEMENT</span>
+              ${b.type === 'CALLOUT' ? `<input type="text" class="input-box" style="font-size:11px;padding:6px 8px;" value="${esc(b.secondaryTitle || '')}" placeholder="Translated Callout Title (${esc(secLang)})..." oninput="updateBlockSecondaryTitle(${idx}, this.value)" />` : ''}
+              <textarea class="block-textarea" rows="1" style="font-size:13px;color:var(--muted);"
+                oninput="autoGrow(this); updateBlockSecondaryText(${idx}, this.value)"
+                onpaste="handleDirectSecondaryBlockPaste(${idx}, event)"
+                placeholder="Translation for this ${b.type.toLowerCase()} (paste multi-block translation to fill element-by-element)...">${esc(b.secondaryText || '')}</textarea>
+            </div>
+          `;
+        }
+
+        return `
+          ${insertBar(idx)}
+          <div class="block-node">
+            <div class="block-toolbar">
+              <span class="mono block-type-tag">${idx + 1} · ${b.type.replace('_', ' ')}</span>
+              <div class="block-actions">
+                ${idx > 0 ? `<button class="tiny-btn" onclick="moveBlock(${idx}, -1)" title="Move up">↑</button>` : ''}
+                ${idx < blocks.length - 1 ? `<button class="tiny-btn" onclick="moveBlock(${idx}, 1)" title="Move down">↓</button>` : ''}
+                <button class="tiny-btn danger" onclick="removeBlock(${idx})" title="Remove">×</button>
+              </div>
+            </div>
+            ${bodyHtml}
+            ${secHtml}
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('textarea').forEach(autoGrow);
+    }
+
+    function syncSecondaryBodyFromBlocks(art) {
+      if (!art) return;
+      const lines = (art.blocks || [])
+        .filter((b) => ['PARAGRAPH', 'HEADING', 'QUOTE', 'CALLOUT'].includes(b.type))
+        .map((b) => {
+          const st = (b.secondaryText || '').trim();
+          if (!st) return '';
+          if (b.type === 'HEADING') return `## ${st}`;
+          if (b.type === 'QUOTE') return `< ${st}`;
+          if (b.type === 'CALLOUT') return `${(b.secondaryTitle || 'NOTE')}: ${st}`;
+          return st;
+        })
+        .filter(Boolean);
+      if (lines.length) {
+        art.secondaryBody = lines.join('\n\n');
+        const sb = document.getElementById('artSecBody');
+        if (sb) sb.value = art.secondaryBody;
+      }
+    }
+
+    function updateBlockSecondaryText(idx, val) {
+      const art = currentIssue.articles[activeArtIdx];
+      art.blocks[idx].secondaryText = val;
+      syncSecondaryBodyFromBlocks(art);
+      markDirty();
+      renderAllPreviews();
+    }
+    function updateBlockSecondaryTitle(idx, val) {
+      const art = currentIssue.articles[activeArtIdx];
+      art.blocks[idx].secondaryTitle = val;
+      syncSecondaryBodyFromBlocks(art);
+      markDirty();
+      renderAllPreviews();
+    }
+    function handleDirectSecondaryBlockPaste(idx, e) {
+      const plain = e.clipboardData?.getData('text/plain') || '';
+      const html = e.clipboardData?.getData('text/html') || '';
+      const hasSmartTriggers = plain.includes('\n') || /(^|\n)\s*(#{1,6}|[<>]|---|NOTE:|CALLOUT:)/i.test(plain);
+      let source = plain;
+      if (!hasSmartTriggers && html && /<(h[1-6]|blockquote|hr|p|li)\b/i.test(html)) {
+        const conv = htmlToSmartMarkup(html);
+        if (conv && conv.includes('\n')) source = conv;
+      }
+      if (!source || (!source.includes('\n') && source.length < 460 && !hasSmartTriggers)) {
+        return; // normal single-line paste
+      }
+      const parsed = parseSmartManuscript(source).filter((p) => (p.text || '').trim());
+      if (parsed.length <= 1) return;
+
+      e.preventDefault();
+      flushUndoStep();
+      const art = currentIssue.articles[activeArtIdx];
+      const textSlots = [];
+      for (let i = idx; i < art.blocks.length; i++) {
+        if (['PARAGRAPH', 'HEADING', 'QUOTE', 'CALLOUT'].includes(art.blocks[i].type)) {
+          textSlots.push(art.blocks[i]);
+        }
+      }
+      parsed.forEach((p, offset) => {
+        if (offset < textSlots.length) {
+          textSlots[offset].secondaryText = p.text;
+          if (p.title) textSlots[offset].secondaryTitle = p.title;
+        }
+      });
+      syncSecondaryBodyFromBlocks(art);
+      bilingualEditorOpen = true;
+      document.getElementById('bilingualDrawer').classList.remove('hidden');
+      markDirty(true, true);
+      renderBlocksTimeline();
+      renderAllPreviews();
+      flushUndoStep();
+      showToast(`Filled ${Math.min(parsed.length, textSlots.length)} bilingual elements`);
+    }
+
+    function updateBlockText(idx, val) {
+      currentIssue.articles[activeArtIdx].blocks[idx].text = val;
+      markDirty();
+      renderAllPreviews();
+    }
+    function updateBlockField(idx, key, val) {
+      currentIssue.articles[activeArtIdx].blocks[idx][key] = val;
+      markDirty();
+      renderAllPreviews();
+    }
+    function insertBlock(type, atIndex) {
+      flushUndoStep();
+      openInsertIdx = null;
+      const blocks = currentIssue.articles[activeArtIdx].blocks;
+      const newBlk = { id: 'b-' + Date.now() + Math.random(), type, text: '', title: '', mediaUrl: '', caption: '', mediaFrame: 'EDITORIAL_BORDER' };
+      if (typeof atIndex === 'number') blocks.splice(atIndex, 0, newBlk);
+      else blocks.push(newBlk);
+      markDirty(true, true);
+      renderBlocksTimeline();
+      renderAllPreviews();
+      flushUndoStep();
+    }
+    function moveBlock(idx, delta) {
+      const blocks = currentIssue.articles[activeArtIdx].blocks;
+      const target = idx + delta;
+      if (target < 0 || target >= blocks.length) return;
+      flushUndoStep();
+      const [item] = blocks.splice(idx, 1);
+      blocks.splice(target, 0, item);
+      markDirty(true, true);
+      renderBlocksTimeline();
+      renderAllPreviews();
+      flushUndoStep();
+    }
+    function removeBlock(idx) {
+      const blocks = currentIssue.articles[activeArtIdx].blocks;
+      if (blocks.length <= 1) return;
+      flushUndoStep();
+      blocks.splice(idx, 1);
+      markDirty(true, true);
+      renderBlocksTimeline();
+      renderAllPreviews();
+      flushUndoStep();
+    }
+
+    async function uploadBinaryToServer(file) {
+      const res = await fetch('/api/media/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${authToken}`, 'X-Filename': file.name },
+        body: file
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      return await res.json();
+    }
+
+    async function uploadCoverPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      showToast('Uploading cover art...');
+      const data = await uploadBinaryToServer(file);
+      flushUndoStep();
+      backupCurrentCover('Before Photo Upload');
+      currentIssue.coverImagePath = data.url;
+      svgEditBackedUpIssueId = null;
+      markDirty(true, true);
+      updateCoverSummaryStrip();
+      renderSidebar();
+      renderInspector();
+      renderAllPreviews();
+      flushUndoStep();
+      showToast('Cover art uploaded');
+    }
+    function clearCoverPhoto() {
+      flushUndoStep();
+      backupCurrentCover('Removed Photo');
+      currentIssue.coverImagePath = '';
+      svgEditBackedUpIssueId = null;
+      markDirty(true, true);
+      updateCoverSummaryStrip();
+      renderSidebar();
+      renderInspector();
+      renderAllPreviews();
+      flushUndoStep();
+    }
+
+    async function uploadHeroImg(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      await applyHeroFile(file);
+    }
+    async function handleDropHero(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('dragover');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) await applyHeroFile(file);
+    }
+    async function applyHeroFile(file) {
+      showToast('Uploading hero artwork...');
+      const data = await uploadBinaryToServer(file);
+      flushUndoStep();
+      currentIssue.articles[activeArtIdx].imagePath = data.url;
+      markDirty(true, true);
+      renderHeroDropzone();
+      renderAllPreviews();
+      flushUndoStep();
+      showToast('Hero artwork linked');
+    }
+    function clearHeroImg() {
+      flushUndoStep();
+      currentIssue.articles[activeArtIdx].imagePath = '';
+      markDirty(true, true);
+      renderHeroDropzone();
+      renderAllPreviews();
+      flushUndoStep();
+    }
+
+    async function uploadBgPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      showToast('Uploading canvas backdrop...');
+      const data = await uploadBinaryToServer(file);
+      flushUndoStep();
+      currentIssue.articles[activeArtIdx].backgroundImagePath = data.url;
+      markDirty(true, true);
+      renderInspector();
+      renderAllPreviews();
+      flushUndoStep();
+      showToast('Backdrop applied');
+    }
+
+    async function uploadBlockMedia(idx, e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      await applyBlockFile(idx, file);
+    }
+    async function handleDropBlockImage(idx, e) {
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      if (file) await applyBlockFile(idx, file);
+    }
+    async function applyBlockFile(idx, file) {
+      showToast(`Uploading ${file.name}...`);
+      const data = await uploadBinaryToServer(file);
+      flushUndoStep();
+      currentIssue.articles[activeArtIdx].blocks[idx].mediaUrl = data.url;
+      markDirty(true, true);
+      renderBlocksTimeline();
+      renderAllPreviews();
+      flushUndoStep();
+      showToast('Media linked');
+    }
+
+    function setPreviewMode(mode) {
+      previewMode = mode;
+      ['Phone', 'Gallery', 'Cover', 'Spread'].forEach((k) => {
+        document.getElementById('prevMode' + k).classList.toggle('active', mode === k.toLowerCase());
+      });
+      renderAllPreviews();
+    }
+
+    function setOptics(mode) {
+      opticsMode = mode;
+      ['EDITORIAL', 'OBSIDIAN', 'SEPIA', 'EINK'].forEach((m) => {
+        document.getElementById('opt' + m).classList.toggle('active', m === mode);
+      });
+      renderAllPreviews();
+    }
+
+    function setInspectorScope(scope) {
+      inspectorScope = scope;
+      document.getElementById('inspTabArticle').classList.toggle('active', scope === 'article');
+      document.getElementById('inspTabCover').classList.toggle('active', scope === 'cover');
+      if (scope === 'cover' && previewMode === 'phone') setPreviewMode('cover');
+      else if (scope === 'article' && previewMode === 'cover') setPreviewMode('phone');
+      renderInspector();
+    }
+
+    function frameSchematicHtml(id, acc) {
+      if (id === 'NONE') return `<div class="schem-box"><span class="mono" style="font-size:9px;color:var(--faint);">OPEN</span></div>`;
+      if (id === 'CLASSIC_HAIRLINE') return `<div class="schem-box" style="border:1px solid rgba(255,255,255,0.35);"></div>`;
+      if (id === 'DOUBLE_PRINT') return `<div class="schem-box" style="border:1.5px solid ${acc};outline:1px solid rgba(255,255,255,0.28);outline-offset:-4px;"></div>`;
+      if (id === 'GLOW_BORDER') return `<div class="schem-box" style="border:1.5px solid ${acc};box-shadow:inset 0 0 10px ${acc};"></div>`;
+      return `<div class="schem-box" style="background-image:linear-gradient(${acc},${acc}),linear-gradient(${acc},${acc}),linear-gradient(${acc},${acc}),linear-gradient(${acc},${acc}),linear-gradient(${acc},${acc}),linear-gradient(${acc},${acc}),linear-gradient(${acc},${acc}),linear-gradient(${acc},${acc});background-size:9px 1.5px,1.5px 9px;background-position:top left,top left,top right,top right,bottom left,bottom left,bottom right,bottom right;background-repeat:no-repeat;"></div>`;
+    }
+
+    const COVER_SVG_PRESETS = [
+      {
+        id: 'orbital',
+        label: 'Orbital',
+        svg: '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">\n  <circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.35"/>\n  <circle cx="100" cy="100" r="52" fill="none" stroke="accent" stroke-width="2.2"/>\n  <circle cx="100" cy="100" r="24" fill="none" stroke="currentColor" stroke-width="1.5"/>\n  <circle cx="100" cy="100" r="7" fill="accent"/>\n  <line x1="16" y1="100" x2="184" y2="100" stroke="currentColor" stroke-width="0.9" opacity="0.28"/>\n</svg>'
+      },
+      {
+        id: 'bauhaus',
+        label: 'Bauhaus',
+        svg: '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">\n  <rect x="28" y="34" width="144" height="132" rx="8" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.45"/>\n  <path d="M 46 154 L 46 86 A 54 54 0 0 1 154 86 L 154 154 Z" fill="accent" opacity="0.22" stroke="accent" stroke-width="2"/>\n  <circle cx="100" cy="72" r="18" fill="accent"/>\n</svg>'
+      },
+      {
+        id: 'waves',
+        label: 'Waves',
+        svg: '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">\n  <path d="M 10 85 Q 55 45 100 85 T 190 85" fill="none" stroke="accent" stroke-width="2.5"/>\n  <path d="M 10 112 Q 55 72 100 112 T 190 112" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.65"/>\n  <path d="M 10 139 Q 55 99 100 139 T 190 139" fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.35"/>\n  <circle cx="145" cy="52" r="14" fill="accent"/>\n</svg>'
+      },
+      {
+        id: 'lattice',
+        label: 'Grid',
+        svg: '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">\n  <rect x="30" y="30" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>\n  <rect x="110" y="30" width="60" height="60" fill="accent" opacity="0.85"/>\n  <rect x="30" y="110" width="60" height="60" fill="none" stroke="accent" stroke-width="2"/>\n  <circle cx="140" cy="140" r="28" fill="none" stroke="currentColor" stroke-width="1.6"/>\n</svg>'
+      },
+      {
+        id: 'prism',
+        label: 'Prism',
+        svg: '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">\n  <polygon points="100,24 176,162 24,162" fill="none" stroke="currentColor" stroke-width="1.8"/>\n  <polygon points="100,56 146,144 54,144" fill="accent" opacity="0.2" stroke="accent" stroke-width="2"/>\n  <line x1="100" y1="24" x2="100" y2="162" stroke="accent" stroke-width="1.2"/>\n</svg>'
+      },
+      {
+        id: 'flora',
+        label: 'Line Art',
+        svg: '<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">\n  <path d="M 100 176 C 100 120 100 72 100 32" fill="none" stroke="currentColor" stroke-width="1.6"/>\n  <path d="M 100 125 C 62 115 48 82 66 56 C 84 72 95 98 100 125 Z" fill="accent" opacity="0.25" stroke="accent" stroke-width="1.8"/>\n  <path d="M 100 102 C 138 92 152 60 134 36 C 116 52 105 76 100 102 Z" fill="none" stroke="currentColor" stroke-width="1.6"/>\n</svg>'
+      }
+    ];
+
+    function sanitizeCoverSvg(raw, accent) {
+      if (!raw || typeof raw !== 'string' || raw.length > 524288 || !raw.trim()) return '';
+      const svgNamespace = 'http://www.w3.org/2000/svg';
+      const source = /<svg\b/i.test(raw)
+        ? raw
+        : `<svg viewBox="0 0 200 200">${raw}</svg>`;
+      const parsed = new DOMParser().parseFromString(source, 'image/svg+xml');
+      const root = parsed.documentElement;
+      if (parsed.doctype || parsed.querySelector('parsererror') || !root ||
+          root.localName !== 'svg' || (root.namespaceURI && root.namespaceURI !== svgNamespace)) return '';
+
+      const allowedAttributes = {
+        svg: ['id', 'width', 'height', 'viewBox', 'preserveAspectRatio', 'xmlns'],
+        g: ['id', 'transform', 'opacity', 'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'clip-path', 'mask'],
+        path: ['id', 'd', 'transform', 'opacity', 'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'clip-path', 'mask'],
+        rect: ['id', 'x', 'y', 'width', 'height', 'rx', 'ry', 'transform', 'opacity', 'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'clip-path', 'mask'],
+        circle: ['id', 'cx', 'cy', 'r', 'transform', 'opacity', 'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'clip-path', 'mask'],
+        ellipse: ['id', 'cx', 'cy', 'rx', 'ry', 'transform', 'opacity', 'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'clip-path', 'mask'],
+        line: ['id', 'x1', 'y1', 'x2', 'y2', 'transform', 'opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'clip-path', 'mask'],
+        polyline: ['id', 'points', 'transform', 'opacity', 'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'clip-path', 'mask'],
+        polygon: ['id', 'points', 'transform', 'opacity', 'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'clip-path', 'mask'],
+        defs: ['id'],
+        linearGradient: ['id', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'x1', 'y1', 'x2', 'y2'],
+        radialGradient: ['id', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'cx', 'cy', 'r', 'fx', 'fy'],
+        stop: ['offset', 'stop-color', 'stop-opacity'],
+        clipPath: ['id', 'clipPathUnits', 'transform'],
+        mask: ['id', 'x', 'y', 'width', 'height', 'maskUnits', 'maskContentUnits'],
+        text: ['id', 'x', 'y', 'dx', 'dy', 'text-anchor', 'font-size', 'font-weight', 'transform', 'opacity', 'fill', 'fill-opacity', 'stroke', 'stroke-width'],
+        tspan: ['id', 'x', 'y', 'dx', 'dy', 'text-anchor', 'font-size', 'font-weight', 'fill', 'fill-opacity', 'stroke', 'stroke-width'],
+        title: [],
+        desc: []
+      };
+      const allowedElements = new Set(Object.keys(allowedAttributes));
+      const safeAccent = /^#[\da-f]{6}(?:[\da-f]{2})?$/i.test(accent || '') ? accent : '#B83A2D';
+      const paintAttributes = new Set(['fill', 'stroke', 'stop-color']);
+      const localReference = /^url\(\s*#[A-Za-z][\w.-]*\s*\)$/i;
+
+      function cleanElement(element) {
+        for (const child of Array.from(element.childNodes)) {
+          if (child.nodeType === 1) {
+            if (child.namespaceURI && child.namespaceURI !== svgNamespace ||
+                !allowedElements.has(child.localName)) {
+              child.remove();
+            } else {
+              cleanElement(child);
+            }
+          } else if (child.nodeType !== 3 ||
+              !['text', 'tspan', 'title', 'desc'].includes(element.localName)) {
+            child.remove();
+          }
+        }
+
+        const allowed = new Set(allowedAttributes[element.localName]);
+        for (const attribute of Array.from(element.attributes)) {
+          const name = attribute.name;
+          let value = attribute.value.trim();
+          if (!allowed.has(name) || value.length > 4096) {
+            element.removeAttribute(name);
+            continue;
+          }
+          if (name === 'xmlns') {
+            element.removeAttribute(name);
+            continue;
+          }
+          if (name === 'id') {
+            if (!/^[A-Za-z][\w.-]*$/.test(value)) element.removeAttribute(name);
+            continue;
+          }
+          if (paintAttributes.has(name)) {
+            if (value === 'accent' || value === 'var(--accent)') value = safeAccent;
+            if (!localReference.test(value) &&
+                !/^(?:none|currentColor|transparent|#[\da-f]{3,8}|[a-z]{1,20})$/i.test(value)) {
+              element.removeAttribute(name);
+              continue;
+            }
+          } else if (name === 'clip-path' || name === 'mask') {
+            if (value !== 'none' && !localReference.test(value)) {
+              element.removeAttribute(name);
+              continue;
+            }
+          } else if (name === 'd' && !/^[MmZzLlHhVvCcSsQqTtAa0-9eE+.,\-\s]*$/.test(value)) {
+            element.removeAttribute(name);
+            continue;
+          } else if (name === 'viewBox' && !/^[\d.eE+\-\s,]+$/.test(value)) {
+            element.removeAttribute(name);
+            continue;
+          } else if (/url\s*\(|javascript:|data:|https?:/i.test(value)) {
+            element.removeAttribute(name);
+            continue;
+          }
+          element.setAttribute(name, value);
+        }
+      }
+
+      cleanElement(root);
+      root.setAttribute('xmlns', svgNamespace);
+      if (!root.hasAttribute('viewBox')) root.setAttribute('viewBox', '0 0 200 200');
+      if (!root.hasAttribute('width')) root.setAttribute('width', '200');
+      if (!root.hasAttribute('height')) root.setAttribute('height', '200');
+      return new XMLSerializer().serializeToString(root);
+    }
+
+    function renderCoverSvgImage(raw, accent, style) {
+      const svg = sanitizeCoverSvg(raw, accent);
+      if (!svg) return '';
+      const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      return `<img src="${esc(src)}" alt="" style="${esc(style)}" />`;
+    }
+
+    function applyCoverSvgPreset(presetId) {
+      flushUndoStep();
+      backupCurrentCover(presetId ? 'Before SVG Preset' : 'Cleared SVG');
+      const p = COVER_SVG_PRESETS.find((x) => x.id === presetId);
+      currentIssue.coverSvg = p ? p.svg : '';
+      currentIssue.coverImagePath = '';
+      svgEditBackedUpIssueId = null;
+      markDirty(true, true);
+      updateCoverSummaryStrip();
+      renderSidebar();
+      renderInspector();
+      renderAllPreviews();
+      flushUndoStep();
+    }
+
+    function updateCoverSvgLive(val) {
+      ensureSvgBackupBeforeEdit();
+      currentIssue.coverSvg = val;
+      markDirty();
+      renderSidebar();
+      renderAllPreviews();
+    }
+
+    function handleUploadCoverSvg(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        flushUndoStep();
+        backupCurrentCover('Before SVG Import');
+        currentIssue.coverSvg = String(reader.result || '').trim();
+        currentIssue.coverImagePath = '';
+        svgEditBackedUpIssueId = null;
+        markDirty(true, true);
+        updateCoverSummaryStrip();
+        renderSidebar();
+        renderInspector();
+        renderAllPreviews();
+        flushUndoStep();
+        showToast('Custom SVG applied to cover');
+      };
+      reader.readAsText(file);
+    }
+
+    function renderInspector() {
+      const container = document.getElementById('inspectorBody');
+      const art = currentIssue?.articles?.[activeArtIdx];
+      if (!currentIssue || !art) return;
+      const accent = currentIssue.accentHex || '#B83A2D';
+
+      if (inspectorScope === 'cover') {
+        container.innerHTML = `
+          <div class="insp-section">
+            <span class="mono micro-label">Cover Silhouette</span>
+            <div class="visual-grid-2">
+              ${COVER_STYLES.map((c) => {
+                const bg = c.bg === 'accent' ? accent : c.bg;
+                return `
+                  <div class="schem-card ${currentIssue.coverStyle === c.id ? 'active' : ''}" onclick="setCoverProp('coverStyle','${c.id}')">
+                    <div class="schem-box" style="height:40px;background:${bg};border:1px solid rgba(255,255,255,0.18);">
+                      <span class="serif" style="color:${c.fg};font-size:10px;font-weight:700;">FOLIO</span>
+                    </div>
+                    <span class="schem-lbl">${c.label}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="insp-section">
+            <span class="mono micro-label">Edition Accent Ink</span>
+            <div class="swatch-row">
+              <input type="color" value="${accent}" oninput="setAccent(this.value)" />
+              ${ACCENTS.map((a) => `<div class="color-dot ${accent === a ? 'active' : ''}" style="background:${a};" onclick="setAccent('${a}')"></div>`).join('')}
+            </div>
+          </div>
+
+          <div class="insp-section">
+            <span class="mono micro-label">Cover Artwork</span>
+            <label class="pill-btn" style="width:100%;justify-content:center;cursor:pointer;">
+              + Upload Cover Photo
+              <input type="file" accept="image/*" class="hidden" onchange="uploadCoverPhoto(event)" />
+            </label>
+            ${currentIssue.coverImagePath ? `<button class="pill-btn" style="width:100%;justify-content:center;color:#FCA5A5;" onclick="clearCoverPhoto()">Remove Cover Photo</button>` : ''}
+            ${(() => {
+              const backups = getCoverBackups(currentIssue.id);
+              if (!backups.length) return '';
+              return `
+                <div style="margin-top:4px;padding:9px;border-radius:10px;border:1px solid rgba(52,211,153,0.35);background:rgba(16,185,129,0.06);display:flex;flex-direction:column;gap:7px;">
+                  <span class="mono" style="font-size:9.5px;color:#34D399;letter-spacing:1px;">RETRIEVE PREVIOUS COVER</span>
+                  ${backups.slice(0, 4).map((b, idx) => `
+                    <div class="row" style="justify-content:space-between;gap:6px;">
+                      <div class="row" style="gap:7px;min-width:0;flex:1;">
+                        ${b.coverImagePath
+                          ? `<img src="${esc(b.coverImagePath)}" style="width:26px;height:34px;object-fit:cover;border-radius:4px;border:1px solid var(--border);" />`
+                          : `<div style="width:26px;height:34px;padding:3px;border-radius:4px;border:1px solid var(--border);background:var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center;">${renderCoverSvgImage(b.coverSvg, b.accentHex || accent, 'width:100%;height:100%;object-fit:contain;')}</div>`}
+                        <div style="min-width:0;">
+                          <div style="font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(b.label)}</div>
+                          <div class="mono" style="font-size:9px;color:var(--muted);">${esc(b.timeStr)}</div>
+                        </div>
+                      </div>
+                      <button class="tiny-btn" style="color:#34D399;border-color:rgba(52,211,153,0.4);" onclick="restoreCoverBackup(${idx})">↺ Restore</button>
+                    </div>
+                  `).join('')}
+                </div>
+              `;
+            })()}
+          </div>
+
+          <div class="insp-section">
+            <div class="row" style="justify-content:space-between;">
+              <span class="mono micro-label">Cover Vector SVG</span>
+              <div class="row" style="gap:5px;">
+                <label class="tiny-btn" style="display:inline-flex;align-items:center;cursor:pointer;">
+                  Import .SVG
+                  <input type="file" accept=".svg,image/svg+xml" class="hidden" onchange="handleUploadCoverSvg(event)" />
+                </label>
+                ${currentIssue.coverSvg ? `<button class="tiny-btn danger" onclick="applyCoverSvgPreset('')">Clear</button>` : ''}
+              </div>
+            </div>
+            <div class="visual-grid-3">
+              ${COVER_SVG_PRESETS.map((p) => `
+                <div class="schem-card ${currentIssue.coverSvg === p.svg ? 'active' : ''}" onclick="applyCoverSvgPreset('${p.id}')">
+                  <div class="schem-box" style="height:36px;padding:4px;color:var(--text);">
+                    ${renderCoverSvgImage(p.svg, accent, 'width:100%;height:100%;object-fit:contain;')}
+                  </div>
+                  <span class="schem-lbl">${p.label}</span>
+                </div>
+              `).join('')}
+            </div>
+            <textarea id="coverSvgEditor" class="input-box mono" rows="5" style="font-size:11px;line-height:1.45;"
+              onfocus="ensureSvgBackupBeforeEdit()"
+              oninput="updateCoverSvgLive(this.value)"
+              placeholder='<svg viewBox="0 0 200 200">...</svg>'>${esc(currentIssue.coverSvg || '')}</textarea>
+            <div style="font-size:10.5px;color:var(--muted);line-height:1.4;">
+              Edit shapes or paste any SVG (&lt;path&gt;, &lt;circle&gt;, &lt;rect&gt;, &lt;polygon&gt;). Use <code class="mono">accent</code> or <code class="mono">currentColor</code> for dynamic theme ink.
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const scrimPct = Math.round((art.bgScrimAlpha ?? 0.78) * 100);
+      const currentMediaFrame = ((art.blocks || []).find((b) => b.type === 'INLINE_IMAGE') || {}).mediaFrame || 'EDITORIAL_BORDER';
+
+      container.innerHTML = `
+        <div class="insp-section">
+          <span class="mono micro-label">Editorial Frame</span>
+          <div class="visual-grid-3">
+            ${FRAME_STYLES.map((f) => `
+              <div class="schem-card ${(art.frameStyle || 'NONE') === f.id ? 'active' : ''}" onclick="setArtProp('frameStyle','${f.id}')">
+                ${frameSchematicHtml(f.id, accent)}
+                <span class="schem-lbl">${f.label}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="insp-section">
+          <span class="mono micro-label">Page Surface</span>
+          <div class="visual-grid-3">
+            ${BG_STYLES.map((b) => `
+              <div class="schem-card ${(art.backgroundStyle || 'DEFAULT') === b.id ? 'active' : ''}" onclick="setArtProp('backgroundStyle','${b.id}')">
+                <div class="schem-box" style="background:${b.grad};border:1px solid rgba(255,255,255,0.16);"></div>
+                <span class="schem-lbl">${b.label}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          ${art.backgroundStyle === 'CUSTOM_COLOR' ? `
+            <div class="swatch-row" style="margin-top:4px;">
+              <input type="color" value="${art.customBackgroundHex || '#12131A'}" oninput="setArtProp('customBackgroundHex', this.value)" />
+              ${CUSTOM_BGS.map((c) => `<div class="color-dot ${art.customBackgroundHex === c ? 'active' : ''}" style="background:${c};" onclick="setArtProp('customBackgroundHex','${c}')"></div>`).join('')}
+            </div>
+          ` : ''}
+
+          <div class="row" style="margin-top:4px;">
+            <label class="pill-btn grow" style="justify-content:center;cursor:pointer;">
+              ${art.backgroundImagePath ? 'Replace Bg Photo' : '+ Canvas Bg Photo'}
+              <input type="file" accept="image/*" class="hidden" onchange="uploadBgPhoto(event)" />
+            </label>
+            ${art.backgroundImagePath ? `<button class="pill-btn" style="color:#FCA5A5;" onclick="setArtProp('backgroundImagePath','')">Clear</button>` : ''}
+          </div>
+
+          ${art.backgroundImagePath ? `
+            <div class="row" style="margin-top:2px;">
+              <span class="mono" style="font-size:10px;color:var(--muted);">Scrim ${scrimPct}%</span>
+              <input type="range" min="30" max="94" value="${scrimPct}" oninput="setArtProp('bgScrimAlpha', this.value / 100)" class="grow" />
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="insp-section">
+          <span class="mono micro-label">Typography &amp; Accent</span>
+          <div class="visual-grid-3">
+            ${FONT_CHOICES.map((f) => `
+              <div class="schem-card ${(art.fontChoice || 'SERIF') === f.id ? 'active' : ''}" onclick="setArtProp('fontChoice','${f.id}')">
+                <div class="schem-box">
+                  <span style="font-size:15px;font-weight:700;${f.id==='SERIF'?'font-family:Georgia,serif':(f.id==='MONO'?'font-family:monospace':'font-family:sans-serif')}">${f.sample}</span>
+                </div>
+                <span class="schem-lbl">${f.label}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="row" style="justify-content:space-between;margin-top:2px;">
+            <span style="font-size:12px;color:var(--muted);">Magazine Drop Cap</span>
+            <button class="pill-btn ${art.dropCapEnabled !== false ? 'active' : ''}" style="height:26px;" onclick="setArtProp('dropCapEnabled', ${art.dropCapEnabled === false})">
+              ${art.dropCapEnabled !== false ? 'Enabled' : 'Off'}
+            </button>
+          </div>
+          <div class="swatch-row" style="margin-top:4px;">
+            <input type="color" value="${accent}" oninput="setAccent(this.value)" />
+            ${ACCENTS.map((a) => `<div class="color-dot ${accent === a ? 'active' : ''}" style="background:${a};" onclick="setAccent('${a}')"></div>`).join('')}
+          </div>
+        </div>
+
+        <div class="insp-section">
+          <span class="mono micro-label">Inline Media Framing</span>
+          <div class="visual-grid-2">
+            ${MEDIA_FRAMES.map((m) => `
+              <div class="schem-card ${currentMediaFrame === m.id ? 'active' : ''}" onclick="setAllMediaFrame('${m.id}')">
+                <span class="schem-lbl" style="padding:3px 0;">${m.label}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setArtProp(k, v) {
+      flushUndoStep();
+      currentIssue.articles[activeArtIdx][k] = v;
+      markDirty(true, true);
+      renderInspector();
+      renderAllPreviews();
+      flushUndoStep();
+    }
+    function setCoverProp(k, v) {
+      flushUndoStep();
+      currentIssue[k] = v;
+      markDirty(true, true);
+      updateCoverSummaryStrip();
+      renderSidebar();
+      renderInspector();
+      renderAllPreviews();
+      flushUndoStep();
+    }
+    function setAccent(hex) {
+      flushUndoStep();
+      currentIssue.accentHex = hex;
+      currentIssue.articles[activeArtIdx].accentHex = hex;
+      document.documentElement.style.setProperty('--accent', hex);
+      markDirty(true, true);
+      updateCoverSummaryStrip();
+      renderSidebar();
+      renderInspector();
+      renderAllPreviews();
+      flushUndoStep();
+    }
+    function setAllMediaFrame(mf) {
+      flushUndoStep();
+      currentIssue.articles[activeArtIdx].blocks.forEach((b) => {
+        if (b.type === 'INLINE_IMAGE') b.mediaFrame = mf;
+      });
+      markDirty(true, true);
+      renderInspector();
+      renderAllPreviews();
+      flushUndoStep();
+    }
+
+    function buildCoverCardHtml(compact = false) {
+      const accent = currentIssue.accentHex || '#B83A2D';
+      const c = coverColorsFor(currentIssue);
+      const w = compact ? '210px' : '268px';
+      const borderHolo = currentIssue.coverStyle === 'HOLO_GLASS' ? `border:1px solid ${accent};box-shadow:0 0 36px ${accent}33;` : '';
+      return `
+        <div class="live-cover-card" style="width:${w};background:${c.bg};color:${c.fg};${borderHolo}">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid currentColor;padding-bottom:8px;">
+            <span class="serif" style="font-weight:700;font-size:${compact ? 11 : 13}px;">FOLIO // PRESS</span>
+            <span class="mono" style="background:${accent};color:#fff;padding:2px 6px;border-radius:4px;font-size:9px;">NO. ${esc(currentIssue.number)}</span>
+          </div>
+          <div style="flex:1;margin:12px 0;border-radius:8px;overflow:hidden;border:1px solid rgba(128,128,128,0.28);display:flex;align-items:center;justify-content:center;position:relative;padding:${!currentIssue.coverImagePath && currentIssue.coverSvg ? '12px' : '0'};">
+            ${currentIssue.coverImagePath
+              ? `<img src="${esc(currentIssue.coverImagePath)}" style="width:100%;height:100%;object-fit:cover;" />`
+              : (currentIssue.coverSvg
+                  ? renderCoverSvgImage(currentIssue.coverSvg, accent, 'width:100%;height:100%;object-fit:contain;display:block;')
+                  : `<div style="width:74px;height:74px;border-radius:50%;border:2px solid ${accent};display:flex;align-items:center;justify-content:center;"><div style="width:14px;height:14px;border-radius:50%;background:${accent};"></div></div>`)
+            }
+          </div>
+          <div style="border-top:1px solid currentColor;padding-top:8px;">
+            <div class="serif" style="font-weight:700;font-size:${compact ? 15 : 19}px;line-height:1.15;">${esc(currentIssue.title)}</div>
+            <div class="serif" style="font-style:italic;font-size:11px;opacity:0.78;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(currentIssue.subtitle)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAllPreviews() {
+      const stage = document.getElementById('previewStage');
+      if (!currentIssue) return;
+      const accent = currentIssue.accentHex || '#B83A2D';
+
+      if (previewMode === 'cover') {
+        stage.innerHTML = `
+          <div class="cover-stage-wrap">
+            ${buildCoverCardHtml(false)}
+            <div class="mono" style="font-size:10px;color:var(--muted);letter-spacing:1.2px;">
+              COVER PROOF • ${(currentIssue.coverStyle || 'SWISS')} STYLE
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (previewMode === 'gallery') {
+        stage.innerHTML = `
+          <div class="device-shell">
+            <div class="device-screen optics-${opticsMode}" style="background:#0C0D12;color:#F5F3EE;padding:18px;justify-content:space-between;">
+              <div class="device-notch"></div>
+              <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <div class="serif" style="font-weight:700;font-size:17px;">FOLIO // PRESS</div>
+                  <div class="mono" style="font-size:8.5px;color:#34D399;letter-spacing:1.2px;">LIVE ANDROID VIEWER</div>
+                </div>
+                <span class="mono" style="font-size:9px;color:var(--muted);">${issues.length} ISSUES</span>
+              </div>
+              <div style="margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px;border-radius:18px;border:1px solid rgba(255,255,255,0.08);background:radial-gradient(circle at 50% 25%, ${accent}2E, #14161E);">
+                ${buildCoverCardHtml(true)}
+                <div class="serif" style="font-weight:700;font-size:17px;text-align:center;">${esc(currentIssue.title)}</div>
+              </div>
+              <div class="mono" style="font-size:9px;color:var(--muted);text-align:center;">COVER + HEADLINE GALLERY PREVIEW</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const art = currentIssue.articles[activeArtIdx];
+      const hasBilingual = Boolean(
+        (art?.secondaryTitle || '').trim() ||
+        (art?.secondaryBody || '').trim() ||
+        (art?.blocks || []).some((b) => (b.secondaryText || '').trim() || (b.secondaryTitle || '').trim())
+      );
+      const bilBtn = document.getElementById('previewBilingualBtn');
+      if (bilBtn) {
+        bilBtn.classList.toggle('hidden', !hasBilingual);
+        bilBtn.classList.toggle('active', previewBilingual && hasBilingual);
+      }
+      const showBil = previewBilingual && hasBilingual;
+      const secBlocks = showBil ? parseSmartManuscript(art.secondaryBody || '') : [];
+
+      if (previewMagicCard && art) {
+        const blocks = art.blocks || [];
+        const qBlk = blocks.find((b) => b.type === 'QUOTE' && (b.text || '').trim());
+        const thesis = (art.magicThesis || '').trim() || (art.pullQuote || '').trim() || (qBlk?.text || '').trim() || (art.deck || '').trim() || 'Open essay for details.';
+        const authored = Array.isArray(art.magicTakeaways) ? art.magicTakeaways.filter((t) => t.trim()) : [];
+        const autoSents = blocks.filter((b) => b.type === 'PARAGRAPH').flatMap((b) => String(b.text || '').split(/(?<=[.!?])\s+/)).map((s) => s.trim()).filter((s) => s.length >= 42 && s.length <= 210).slice(0, 3);
+        const takeaways = authored.length ? authored : (autoSents.length ? autoSents : ['Summary auto-extracts top sentences on reader.']);
+        const modeLabel = (art.magicThesis || authored.length) ? 'STUDIO BRIEF' : 'AUTO DISTILLED';
+        stage.innerHTML = `
+          <div class="device-shell">
+            <div class="device-screen optics-${opticsMode}" style="background:#0C0D12;color:#F5F3EE;padding:18px;gap:12px;overflow-y:auto;">
+              <div class="device-notch"></div>
+              <div class="mono" style="margin-top:16px;font-size:9.5px;color:${accent};font-weight:700;letter-spacing:1.2px;">✦ MAGIC CARD // ${modeLabel}</div>
+              <div class="serif" style="font-size:19px;font-weight:700;line-height:1.2;">${esc(art.title)}</div>
+              <div style="padding:12px;border-radius:12px;border:1px solid ${accent}66;background:rgba(255,255,255,0.04);">
+                <div class="mono" style="font-size:8.5px;color:${accent};font-weight:700;margin-bottom:4px;">CORE THESIS</div>
+                <div class="serif" style="font-style:italic;font-size:13.5px;line-height:1.45;">“${esc(thesis)}”</div>
+              </div>
+              <div class="mono" style="font-size:9px;color:var(--muted);">KEY TAKEAWAYS</div>
+              ${takeaways.map((t, ti) => `<div style="padding:10px;border-radius:10px;background:rgba(255,255,255,0.04);display:flex;gap:8px;"><span class="mono" style="font-size:10px;color:${accent};font-weight:700;">0${ti + 1}</span><span class="serif" style="font-size:12.5px;line-height:1.45;">${esc(t)}</span></div>`).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+      const bgDef = BG_STYLES.find((b) => b.id === art.backgroundStyle) || BG_STYLES[0];
+      let bg = bgDef.bg || '#F5F5F3';
+      let fg = bgDef.fg || '#111111';
+      let muted = bgDef.muted || '#555555';
+      if (art.backgroundStyle === 'CUSTOM_COLOR') {
+        bg = art.customBackgroundHex || '#12131A';
+        const r = parseInt(bg.slice(1,3), 16) || 0, g = parseInt(bg.slice(3,5), 16) || 0, b = parseInt(bg.slice(5,7), 16) || 0;
+        const isLight = (0.299 * r + 0.587 * g + 0.114 * b) > 135;
+        fg = isLight ? '#141414' : '#F3F4F6';
+        muted = isLight ? '#5A5751' : '#9CA3AF';
+      }
+      if (opticsMode === 'OBSIDIAN' && art.backgroundStyle === 'DEFAULT') {
+        bg = '#000000'; fg = '#F4F4F5'; muted = '#9CA3AF';
+      }
+
+      const fontCss = art.fontChoice === 'SANS'
+        ? 'font-family:-apple-system,sans-serif;'
+        : (art.fontChoice === 'MONO' ? 'font-family:ui-monospace,monospace;' : 'font-family:Georgia,serif;');
+
+      const alphaHex = Math.round((art.bgScrimAlpha ?? 0.78) * 255).toString(16).padStart(2, '0');
+      const bgPhotoStyle = art.backgroundImagePath
+        ? `background-image:linear-gradient(${bg}${alphaHex},${bg}${alphaHex}),url('${esc(art.backgroundImagePath)}');background-size:cover;background-position:center;`
+        : (art.backgroundStyle === 'MIDNIGHT_GRADIENT' ? `background:radial-gradient(circle at 30% 20%, ${accent}33, #0A1020);` : `background:${bg};`);
+
+      let firstPara = false;
+      const blocksHtml = (art.blocks || []).map((b, bIdx) => {
+        let htmlBlock = '';
+        if (b.type === 'HEADING') htmlBlock = `<h3 class="serif" style="margin:14px 0 6px;font-size:19px;">${esc(b.text)}</h3>`;
+        else if (b.type === 'PARAGRAPH') {
+          if (!b.text) return '';
+          let txt = esc(b.text);
+          if (!firstPara && art.dropCapEnabled !== false && txt.length > 1) {
+            firstPara = true;
+            txt = `<span class="serif" style="font-size:32px;font-weight:700;color:${accent};line-height:0.88;margin-right:3px;">${txt[0]}</span>${txt.slice(1)}`;
+          } else firstPara = true;
+          htmlBlock = `<p style="${fontCss}margin:0 0 11px;font-size:14.5px;line-height:1.65;">${txt}</p>`;
+        }
+        else if (b.type === 'QUOTE') htmlBlock = `<blockquote class="serif" style="margin:12px 0;padding:11px 12px;border-left:3px solid ${accent};background:rgba(128,128,128,0.1);font-style:italic;font-size:15.5px;border-radius:0 8px 8px 0;">“${esc(b.text)}”</blockquote>`;
+        else if (b.type === 'CALLOUT') htmlBlock = `<div style="margin:12px 0;padding:11px 12px;border-radius:10px;border:1px solid ${accent};background:rgba(128,128,128,0.08);"><div class="mono" style="font-size:9px;color:${accent};font-weight:700;letter-spacing:1px;">${esc(b.title || 'NOTE')}</div><div style="${fontCss}font-size:13px;margin-top:4px;line-height:1.5;">${esc(b.text)}</div></div>`;
+        else if (b.type === 'INLINE_IMAGE') {
+          const fr = b.mediaFrame === 'POLAROID'
+            ? 'background:#FAF8F4;color:#222;padding:8px 8px 14px;border-radius:5px;box-shadow:0 6px 18px rgba(0,0,0,0.35);'
+            : (b.mediaFrame === 'EDITORIAL_BORDER' ? 'border:1px solid rgba(128,128,128,0.38);padding:6px;border-radius:10px;' : (b.mediaFrame === 'CINEMA_GLOW' ? `border:1.5px solid ${accent};border-radius:12px;padding:3px;box-shadow:0 0 20px ${accent}44;` : ''));
+          htmlBlock = `<figure style="margin:12px 0;${fr}">${b.mediaUrl ? `<img src="${esc(b.mediaUrl)}" style="width:100%;max-height:170px;object-fit:cover;border-radius:6px;" />` : `<div style="height:90px;border-radius:6px;background:rgba(128,128,128,0.14);display:flex;align-items:center;justify-content:center;font-size:11px;opacity:0.6;">Inline Image</div>`}${b.caption ? `<figcaption class="mono" style="font-size:9.5px;opacity:0.75;margin-top:5px;">${esc(b.caption)}</figcaption>` : ''}</figure>`;
+        }
+        else if (b.type === 'VIDEO') htmlBlock = `<div style="margin:12px 0;padding:12px 14px;border-radius:12px;background:#0D0F16;color:#fff;border:1px solid ${accent};display:flex;align-items:center;gap:10px;"><span style="width:28px;height:28px;border-radius:50%;background:${accent};display:inline-flex;align-items:center;justify-content:center;font-size:11px;">▶</span><div><div class="serif" style="font-size:13px;font-weight:700;">${esc(b.caption || 'Video Dispatch')}</div><div class="mono" style="font-size:9px;opacity:0.6;">${esc((b.mediaUrl || 'Tap to play').slice(0, 32))}</div></div></div>`;
+        else if (b.type === 'DIVIDER') htmlBlock = `<div style="text-align:center;color:${accent};margin:12px 0;">❦</div>`;
+        const secText = (b.secondaryText || '').trim() || (secBlocks[bIdx]?.text || '').trim();
+        if (showBil && secText) {
+          htmlBlock += `<div style="margin:-4px 0 12px;padding:8px 10px;border-left:2.5px solid ${accent};border-radius:6px;background:rgba(128,128,128,0.08);"><div class="mono" style="font-size:8.5px;color:${accent};font-weight:700;">${esc((art.secondaryLangLabel || 'TRANSLATION').toUpperCase())}${b.type === 'HEADING' ? ' HEADING' : ''}</div><div style="font-family:Georgia,serif;font-style:italic;font-size:12.5px;color:${muted};line-height:1.5;margin-top:2px;">${esc(secText)}</div></div>`;
+        }
+        return htmlBlock;
+      }).join('');
+
+      const bilHeaderBanner = showBil && art.secondaryTitle
+        ? `<div style="padding:10px;border:1px solid ${accent}66;border-radius:10px;background:rgba(128,128,128,0.08);margin-bottom:12px;"><div class="mono" style="font-size:8.5px;color:${accent};font-weight:700;letter-spacing:1px;">BILINGUAL EDITION • ${esc((art.secondaryLangLabel || 'ALT').toUpperCase())}</div><div class="serif" style="font-size:16px;font-weight:700;margin-top:3px;">${esc(art.secondaryTitle)}</div></div>`
+        : '';
+
+      const articleInnerHtml = `
+        <div class="article-page-box frame-${art.frameStyle || 'NONE'}" style="${bgPhotoStyle}color:${fg};--art-accent:${accent};">
+          <div class="mono" style="font-size:9.5px;color:${accent};font-weight:700;letter-spacing:1.2px;">${String(activeArtIdx + 1).padStart(2,'0')} / ${esc(art.category)}</div>
+          <h2 class="serif" style="margin:7px 0 5px;font-size:24px;line-height:1.15;">${esc(art.title)}</h2>
+          ${art.deck ? `<div class="serif" style="font-style:italic;font-size:13.5px;color:${muted};margin-bottom:8px;line-height:1.4;">${esc(art.deck)}</div>` : ''}
+          <div class="mono" style="font-size:9.5px;color:${muted};padding-bottom:10px;border-bottom:1px solid rgba(128,128,128,0.24);margin-bottom:12px;">BY ${esc(art.author)}</div>
+          ${bilHeaderBanner}
+          ${art.imagePath ? `<img src="${esc(art.imagePath)}" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin-bottom:12px;" />` : ''}
+          ${blocksHtml}
+        </div>
+      `;
+
+      if (previewMode === 'spread') {
+        stage.innerHTML = `<div class="spread-shell optics-${opticsMode}" style="${bgPhotoStyle}">${articleInnerHtml}</div>`;
+        return;
+      }
+
+      stage.innerHTML = `
+        <div class="device-shell">
+          <div class="device-screen optics-${opticsMode}" style="background:${bg};color:${fg};">
+            <div class="device-notch"></div>
+            <div class="device-hud-top">
+              <span class="mono" style="opacity:0.7;">← ISSUE ${esc(currentIssue.number)}</span>
+              <span class="serif" style="font-weight:700;padding:2px 7px;border:1px solid rgba(128,128,128,0.3);border-radius:6px;">Aa</span>
+            </div>
+            <div class="device-scroll-body">${articleInnerHtml}</div>
+            <div class="device-hud-bottom">
+              <span class="mono" style="opacity:0.65;">Pg 1</span>
+              <div style="flex:1;height:3px;border-radius:99px;background:rgba(128,128,128,0.24);overflow:hidden;">
+                <div style="width:38%;height:100%;background:${accent};"></div>
+              </div>
+              <span class="mono" style="opacity:0.65;">3D Curl</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function validateIssueForPublish() {
+      const errors = [];
+      const addError = (message, field, articleIndex) => errors.push({ message, field, articleIndex });
+      const issueNumber = String(currentIssue.number || '').trim();
+      if (!/^\d+$/.test(issueNumber) || !Number.isSafeInteger(Number(issueNumber)) || Number(issueNumber) < 1) {
+        addError('Issue number must be a positive whole number (for example, 01).', 'issueNum');
+      }
+      const issueDate = String(currentIssue.date || '').trim();
+      const recognizablePeriod = /^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|spring|summer|autumn|fall|winter)\s+\d{4}$/i.test(issueDate);
+      if (issueDate.length < 3 || (!recognizablePeriod && Number.isNaN(Date.parse(issueDate)))) {
+        addError('Enter an issue date or period (for example, DEC 2026).', 'issueDate');
+      }
+      if (!String(currentIssue.title || '').trim()) addError('Add a magazine headline.', 'issueTitle');
+
+      (currentIssue.articles || []).forEach((article, index) => {
+        const label = String(article.title || '').trim() || `Article ${index + 1}`;
+        if (!String(article.title || '').trim()) addError(`${label}: add an article headline.`, 'artTitle', index);
+        if (!String(article.category || '').trim()) addError(`${label}: add a section/category.`, 'artCategory', index);
+        if (!String(article.author || '').trim()) addError(`${label}: add an author name.`, 'artAuthor', index);
+        const blocks = ensureArtBlocks(article);
+        let hasContent = false;
+        blocks.forEach((block) => {
+          const text = String(block.text || '').trim();
+          const mediaUrl = String(block.mediaUrl || '').trim();
+          if (['PARAGRAPH', 'HEADING', 'QUOTE', 'CALLOUT'].includes(block.type) && text) hasContent = true;
+          if (mediaUrl) {
+            try {
+              const parsed = new URL(mediaUrl, window.location.origin);
+              if (parsed.protocol === 'http:' || parsed.protocol === 'https:') hasContent = true;
+              else addError(`${label}: a media block has an invalid URL.`, 'content', index);
+            } catch {
+              addError(`${label}: a media block has an invalid URL.`, 'content', index);
+            }
+          }
+        });
+        if (!hasContent) addError(`${label}: add text or a linked image/video block before publishing.`, 'content', index);
+      });
+      return errors;
+    }
+
+    function renderPublishValidation(errors) {
+      const panel = document.getElementById('publishValidation');
+      if (!errors.length) {
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        return;
+      }
+      panel.innerHTML = `<strong style="font-size:12px;color:#FCA5A5;">Fix these items before publishing:</strong><ul>${errors.map((error) => {
+        const index = Number.isInteger(error.articleIndex) ? error.articleIndex : 'null';
+        return `<li><button onclick="focusValidationField('${error.field}', ${index})">${esc(error.message)}</button></li>`;
+      }).join('')}</ul>`;
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function publishCurrentIssue() {
+      syncIssueMeta();
+      syncArtMeta();
+      const validationErrors = validateIssueForPublish();
+      renderPublishValidation(validationErrors);
+      if (validationErrors.length) {
+        showToast(`Cannot publish — fix ${validationErrors.length} item${validationErrors.length === 1 ? '' : 's'} above`);
+        return;
+      }
+      currentIssue.articles.forEach((a) => {
+        a.body = (a.blocks || [])
+          .filter((b) => b.type === 'PARAGRAPH' || b.type === 'HEADING')
+          .map((b) => (b.type === 'HEADING' ? `## ${b.text}` : b.text))
+          .join('\n\n');
+      });
+      const res = await fetch('/api/issues', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify(currentIssue)
+      });
+      if (!res.ok) {
+        showToast('Publish failed — verify Admin login');
+        return;
+      }
+      const saved = (await res.json()).issue;
+      clearTimeout(localSaveTimer);
+      clearLocalDraft(currentIssue.id);
+      clearLocalDraft(saved.id);
+      currentIssue = saved;
+      await loadIssues();
+      markDirty(false);
+      renderPublishValidation([]);
+      showToast(`Published Edition ${saved.number} to Android Viewers`);
+    }
+
+    async function deleteIssue(id) {
+      if (!confirm('Delete this magazine edition?')) return;
+      const res = await fetch(`/api/issues/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${authToken}` }
+      });
+      if (res.ok) {
+        clearLocalIssueData(id);
+        if (currentIssue && currentIssue.id === id) currentIssue = null;
+        await loadIssues();
+        showToast('Edition deleted');
+      }
+    }
+
+    let pasteApplyMode = 'replace'; // 'replace' | 'append'
+
+    function serializeBlocksToSmartText(blocks) {
+      return (blocks || []).map((b) => {
+        if (b.type === 'HEADING') return b.text ? `## ${b.text}` : '';
+        if (b.type === 'QUOTE') return b.text ? `< ${b.text}` : '';
+        if (b.type === 'CALLOUT') return b.text ? `${b.title || 'NOTE'}: ${b.text}` : '';
+        if (b.type === 'DIVIDER') return '---';
+        if (b.type === 'INLINE_IMAGE') return b.mediaUrl ? (b.caption ? `![${b.caption}](${b.mediaUrl})` : b.mediaUrl) : '';
+        if (b.type === 'VIDEO') return b.mediaUrl || '';
+        return (b.text || '').trim();
+      }).filter(Boolean).join('\n\n');
+    }
+
+    function htmlToSmartMarkup(html) {
+      try {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const chunks = [];
+        const walk = (node) => {
+          if (node.nodeType === 3) {
+            const t = node.textContent.replace(/\s+/g, ' ').trim();
+            if (t) chunks.push(t);
+            return;
+          }
+          if (node.nodeType !== 1) return;
+          const tag = node.tagName.toLowerCase();
+          if (/^h[1-6]$/.test(tag)) {
+            const t = node.textContent.replace(/\s+/g, ' ').trim();
+            if (t) chunks.push(`\n## ${t}\n`);
+          } else if (tag === 'blockquote') {
+            const t = node.textContent.replace(/\s+/g, ' ').trim();
+            if (t) chunks.push(`\n< ${t}\n`);
+          } else if (tag === 'hr') {
+            chunks.push('\n---\n');
+          } else if (tag === 'img') {
+            const src = node.getAttribute('src') || '';
+            const alt = node.getAttribute('alt') || '';
+            if (src.startsWith('http') || src.startsWith('/media/')) {
+              chunks.push(alt ? `\n![${alt}](${src})\n` : `\n${src}\n`);
+            }
+          } else if (tag === 'p' || tag === 'div' || tag === 'li') {
+            const inner = node.textContent.replace(/\s+/g, ' ').trim();
+            if (inner) chunks.push(`\n${tag === 'li' ? '• ' : ''}${inner}\n`);
+          } else if (tag === 'br') {
+            chunks.push('\n');
+          } else {
+            node.childNodes.forEach(walk);
+          }
+        };
+        doc.body.childNodes.forEach(walk);
+        return chunks.join('').replace(/\n{3,}/g, '\n\n').trim();
+      } catch {
+        return '';
+      }
+    }
+
+    function parseSmartManuscript(raw) {
+      const text = String(raw || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+      if (!text) return [];
+
+      const rawLines = text.split('\n');
+      const blocks = [];
+      let quoteBuf = [];
+      let paraBuf = [];
+      let prevBlank = true;
+
+      const makeId = () => 'b-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+
+      const flushQuote = () => {
+        if (!quoteBuf.length) return;
+        blocks.push({ id: makeId(), type: 'QUOTE', text: quoteBuf.join(' ').trim() });
+        quoteBuf = [];
+      };
+
+      const flushPara = () => {
+        if (!paraBuf.length) return;
+        const combined = paraBuf.join(' ').replace(/\s+/g, ' ').trim();
+        paraBuf = [];
+        if (!combined) return;
+        if (combined.length > 460) {
+          const sentences = combined.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [combined];
+          let chunk = '';
+          let sentCount = 0;
+          sentences.forEach((s) => {
+            chunk += s;
+            sentCount++;
+            if (sentCount >= 3 || chunk.length >= 340) {
+              blocks.push({ id: makeId(), type: 'PARAGRAPH', text: chunk.trim() });
+              chunk = '';
+              sentCount = 0;
+            }
+          });
+          if (chunk.trim()) blocks.push({ id: makeId(), type: 'PARAGRAPH', text: chunk.trim() });
+        } else {
+          blocks.push({ id: makeId(), type: 'PARAGRAPH', text: combined });
+        }
+      };
+
+      for (let i = 0; i < rawLines.length; i++) {
+        const line = rawLines[i].trim();
+        if (!line) {
+          flushQuote();
+          flushPara();
+          prevBlank = true;
+          continue;
+        }
+
+        const nextLine = (rawLines[i + 1] || '').trim();
+        const nextIsBlank = nextLine === '';
+
+        // 1. Headings: ## Heading, ### Sub, # Title, or ##Heading
+        const hMatch = /^#{1,6}\s*(.+)$/.exec(line);
+        if (hMatch) {
+          flushQuote();
+          flushPara();
+          blocks.push({ id: makeId(), type: 'HEADING', text: hMatch[1].replace(/^#+\s*/, '').trim() });
+          prevBlank = false;
+          continue;
+        }
+
+        // 2. Pull Quotes: < Quote, <Quote, > Quote, >Quote (merges consecutive quote lines)
+        const qMatch = /^(?:>+\s*|<(?!\/?[a-zA-Z][a-zA-Z0-9]*\b[^>]*>)+\s*)(.+)$/.exec(line);
+        if (qMatch) {
+          flushPara();
+          quoteBuf.push(qMatch[1].trim());
+          prevBlank = false;
+          continue;
+        }
+
+        // 3. Divider
+        if (/^(---|___|\*\*\*|❦)$/.test(line)) {
+          flushQuote();
+          flushPara();
+          blocks.push({ id: makeId(), type: 'DIVIDER', text: '' });
+          prevBlank = false;
+          continue;
+        }
+
+        // 4. Callout boxes: NOTE: ..., CALLOUT: ..., [NOTE] ...
+        const cMatch = /^(?:\[(NOTE|CALLOUT|TIP|PRINCIPLE)\]|(NOTE|CALLOUT|TIP|FACT|BOX)\s*[:—-])\s*(.+)$/i.exec(line);
+        if (cMatch) {
+          flushQuote();
+          flushPara();
+          blocks.push({
+            id: makeId(),
+            type: 'CALLOUT',
+            title: (cMatch[1] || cMatch[2] || 'NOTE').toUpperCase(),
+            text: cMatch[3].trim()
+          });
+          prevBlank = false;
+          continue;
+        }
+
+        // 5. Markdown Image ![caption](url) or direct Image URL
+        const mdImg = /^!\[(.*?)\]\((https?:\/\/[^\s)]+|\/media\/[^\s)]+)\)$/.exec(line);
+        if (mdImg) {
+          flushQuote();
+          flushPara();
+          blocks.push({ id: makeId(), type: 'INLINE_IMAGE', mediaUrl: mdImg[2].trim(), caption: mdImg[1].trim(), mediaFrame: 'EDITORIAL_BORDER' });
+          prevBlank = false;
+          continue;
+        }
+        if (/^(?:https?:\/\/\S+|\/media\/\S+)\.(?:jpg|jpeg|png|webp|gif)(?:\?\S*)?$/i.test(line)) {
+          flushQuote();
+          flushPara();
+          blocks.push({ id: makeId(), type: 'INLINE_IMAGE', mediaUrl: line, caption: '', mediaFrame: 'EDITORIAL_BORDER' });
+          prevBlank = false;
+          continue;
+        }
+
+        // 6. YouTube / Vimeo embed URL
+        if (/^https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/|vimeo\.com\/)\S+$/i.test(line)) {
+          flushQuote();
+          flushPara();
+          blocks.push({ id: makeId(), type: 'VIDEO', mediaUrl: line, caption: 'Video Embed' });
+          prevBlank = false;
+          continue;
+        }
+
+        // 7. Standalone quoted sentence ("..." or “...”)
+        const wrappedQ = /^[“"]([^”"]{16,220})[”"]$/.exec(line);
+        if (wrappedQ && (prevBlank || nextIsBlank)) {
+          flushQuote();
+          flushPara();
+          blocks.push({ id: makeId(), type: 'QUOTE', text: wrappedQ[1].trim() });
+          prevBlank = false;
+          continue;
+        }
+
+        // 8. Smart Heading promotion for crisp standalone title lines
+        const wordCount = line.split(/\s+/).length;
+        const noEndPunct = !/[.,;!?:\u2014]$/.test(line);
+        if (prevBlank && line.length >= 4 && line.length <= 64 && wordCount <= 8 && noEndPunct && !nextIsBlank) {
+          flushQuote();
+          flushPara();
+          blocks.push({ id: makeId(), type: 'HEADING', text: line });
+          prevBlank = false;
+          continue;
+        }
+
+        // Regular paragraph line (if previous was blank or separate line, push separate paragraphs cleanly)
+        flushQuote();
+        if (prevBlank) {
+          flushPara();
+          paraBuf.push(line);
+        } else {
+          // Separate newline in manuscript = distinct paragraph unless wrapping short lines
+          flushPara();
+          paraBuf.push(line);
+        }
+        prevBlank = false;
+      }
+
+      flushQuote();
+      flushPara();
+      return blocks;
+    }
+
+    function setPasteTarget(target) {
+      pasteTarget = target;
+      document.getElementById('pasteTargetPrimary').classList.toggle('active', target === 'primary');
+      document.getElementById('pasteTargetSecondary').classList.toggle('active', target === 'secondary');
+      document.getElementById('pasteTargetDual').classList.toggle('active', target === 'dual');
+
+      const showPrim = target === 'primary' || target === 'dual';
+      const showSec = target === 'secondary' || target === 'dual';
+      document.getElementById('pastePrimaryCol').classList.toggle('hidden', !showPrim);
+      document.getElementById('pasteSecondaryCol').classList.toggle('hidden', !showSec);
+      document.getElementById('pasteDualMetaRow').classList.toggle('hidden', !showSec);
+      document.getElementById('pastePrimaryLabel').classList.toggle('hidden', target !== 'dual');
+      document.getElementById('pasteGridWrap').style.gridTemplateColumns = target === 'dual' ? '1fr 1fr' : '1fr';
+      updatePastePreviewCount();
+    }
+
+    function setPasteApplyMode(mode) {
+      pasteApplyMode = mode;
+      document.getElementById('pasteModeReplace').classList.toggle('active', mode === 'replace');
+      document.getElementById('pasteModeAppend').classList.toggle('active', mode === 'append');
+    }
+
+    function clearPasteInput() {
+      const inp = document.getElementById('pasteInput');
+      const secInp = document.getElementById('pasteInputSecondary');
+      if (pasteTarget === 'primary' || pasteTarget === 'dual') inp.value = '';
+      if (pasteTarget === 'secondary' || pasteTarget === 'dual') secInp.value = '';
+      updatePastePreviewCount();
+      (pasteTarget === 'secondary' ? secInp : inp).focus();
+    }
+
+    function summarizeBlocksCount(raw) {
+      const parsed = parseSmartManuscript(raw);
+      const counts = { HEADING: 0, PARAGRAPH: 0, QUOTE: 0, CALLOUT: 0, INLINE_IMAGE: 0, VIDEO: 0, DIVIDER: 0 };
+      parsed.forEach((b) => { counts[b.type] = (counts[b.type] || 0) + 1; });
+      const parts = [];
+      if (counts.HEADING) parts.push(`${counts.HEADING} Heading${counts.HEADING > 1 ? 's' : ''}`);
+      if (counts.PARAGRAPH) parts.push(`${counts.PARAGRAPH} Paragraph${counts.PARAGRAPH > 1 ? 's' : ''}`);
+      if (counts.QUOTE) parts.push(`${counts.QUOTE} Quote${counts.QUOTE > 1 ? 's' : ''}`);
+      if (counts.CALLOUT) parts.push(`${counts.CALLOUT} Callout${counts.CALLOUT > 1 ? 's' : ''}`);
+      if (counts.INLINE_IMAGE) parts.push(`${counts.INLINE_IMAGE} Image${counts.INLINE_IMAGE > 1 ? 's' : ''}`);
+      if (counts.VIDEO) parts.push(`${counts.VIDEO} Video${counts.VIDEO > 1 ? 's' : ''}`);
+      if (counts.DIVIDER) parts.push(`${counts.DIVIDER} Divider${counts.DIVIDER > 1 ? 's' : ''}`);
+      return parts.join(' · ');
+    }
+
+    function updatePastePreviewCount() {
+      const pTxt = document.getElementById('pasteInput').value;
+      const sTxt = document.getElementById('pasteInputSecondary').value;
+      if (pasteTarget === 'primary') {
+        const s = summarizeBlocksCount(pTxt);
+        document.getElementById('pasteSummary').textContent = s ? `Detected: ${s}` : '0 blocks detected';
+      } else if (pasteTarget === 'secondary') {
+        const s = summarizeBlocksCount(sTxt);
+        document.getElementById('pasteSummary').textContent = s ? `Translation: ${s}` : '0 translation blocks detected';
+      } else {
+        const p = summarizeBlocksCount(pTxt) || '0';
+        const s = summarizeBlocksCount(sTxt) || '0';
+        document.getElementById('pasteSummary').textContent = `EN [${p}] | ALT [${s}]`;
+      }
+    }
+
+    function handleModalRichPaste(e) {
+      const plain = e.clipboardData?.getData('text/plain') || '';
+      const html = e.clipboardData?.getData('text/html') || '';
+      const hasMarkup = /(^|\n)\s*(#{1,6}|[<>]|---|NOTE:|CALLOUT:)/i.test(plain);
+      if (!hasMarkup && html && /<(h[1-6]|blockquote|hr|img|p)\b/i.test(html)) {
+        const converted = htmlToSmartMarkup(html);
+        if (converted) {
+          e.preventDefault();
+          const el = e.target;
+          const start = el.selectionStart ?? el.value.length;
+          const end = el.selectionEnd ?? el.value.length;
+          el.value = el.value.slice(0, start) + converted + el.value.slice(end);
+          el.selectionStart = el.selectionEnd = start + converted.length;
+          updatePastePreviewCount();
+          return;
+        }
+      }
+      setTimeout(updatePastePreviewCount, 0);
+    }
+
+    function handleDirectBlockPaste(idx, e) {
+      const plain = e.clipboardData?.getData('text/plain') || '';
+      const html = e.clipboardData?.getData('text/html') || '';
+      const hasSmartTriggers = plain.includes('\n') || /(^|\n)\s*(#{1,6}|[<>]|---|NOTE:|CALLOUT:)/i.test(plain);
+      let source = plain;
+      if (!hasSmartTriggers && html && /<(h[1-6]|blockquote|hr|p)\b/i.test(html)) {
+        const conv = htmlToSmartMarkup(html);
+        if (conv && conv.includes('\n')) source = conv;
+      }
+      if (!source || (!source.includes('\n') && !/^\s*(#{1,6}|[<>]|---|NOTE:|CALLOUT:)/i.test(source))) {
+        return; // normal single-line paste inside textarea
+      }
+      const parsed = parseSmartManuscript(source);
+      if (parsed.length === 0) return;
+
+      e.preventDefault();
+      flushUndoStep();
+      const blocks = currentIssue.articles[activeArtIdx].blocks;
+      const cur = blocks[idx];
+      if (cur && !(cur.text || '').trim()) {
+        blocks.splice(idx, 1, ...parsed);
+      } else {
+        blocks.splice(idx + 1, 0, ...parsed);
+      }
+      markDirty(true, true);
+      renderBlocksTimeline();
+      renderAllPreviews();
+      flushUndoStep();
+      showToast(`Smart-split ${parsed.length} block${parsed.length === 1 ? '' : 's'}`);
+    }
+
+    function openPasteModal(target = 'primary') {
+      const art = currentIssue?.articles?.[activeArtIdx];
+      const inp = document.getElementById('pasteInput');
+      const secInp = document.getElementById('pasteInputSecondary');
+      if (art) {
+        inp.value = serializeBlocksToSmartText(art.blocks);
+        const existingElemSec = (art.blocks || [])
+          .filter((b) => (b.secondaryText || '').trim())
+          .map((b) => (b.type === 'HEADING' ? `## ${b.secondaryText}` : (b.type === 'QUOTE' ? `< ${b.secondaryText}` : b.secondaryText)))
+          .join('\n\n');
+        secInp.value = existingElemSec || art.secondaryBody || '';
+        document.getElementById('pasteSecLang').value = art.secondaryLangLabel || '';
+        document.getElementById('pasteSecTitle').value = art.secondaryTitle || '';
+        setPasteApplyMode('replace');
+      }
+      setPasteTarget(target);
+      updatePastePreviewCount();
+      document.getElementById('pasteModal').classList.remove('hidden');
+      setTimeout(() => (target === 'secondary' ? secInp : inp).focus(), 40);
+    }
+    function closePasteModal() { document.getElementById('pasteModal').classList.add('hidden'); }
+    function applySmartPaste() {
+      const art = currentIssue.articles[activeArtIdx];
+      const applyPrim = pasteTarget === 'primary' || pasteTarget === 'dual';
+      const applySec = pasteTarget === 'secondary' || pasteTarget === 'dual';
+      const parsedPrim = applyPrim ? parseSmartManuscript(document.getElementById('pasteInput').value) : [];
+      const parsedSec = applySec ? parseSmartManuscript(document.getElementById('pasteInputSecondary').value) : [];
+
+      if ((applyPrim && !applySec && parsedPrim.length === 0) ||
+          (applySec && !applyPrim && parsedSec.length === 0) ||
+          (applyPrim && applySec && parsedPrim.length === 0 && parsedSec.length === 0)) {
+        showToast('Nothing to split — add some text first');
+        return;
+      }
+
+      flushUndoStep();
+      let appliedTotal = 0;
+
+      if (applyPrim && parsedPrim.length > 0) {
+        if (pasteApplyMode === 'replace') {
+          art.blocks = parsedPrim;
+        } else if (art.blocks.length === 1 && art.blocks[0].type === 'PARAGRAPH' && !(art.blocks[0].text || '').trim()) {
+          art.blocks = parsedPrim;
+        } else {
+          art.blocks.push(...parsedPrim);
+        }
+        appliedTotal += parsedPrim.length;
+      }
+
+      if (applySec) {
+        const langVal = document.getElementById('pasteSecLang').value.trim();
+        const titleVal = document.getElementById('pasteSecTitle').value.trim();
+        if (langVal) {
+          art.secondaryLangLabel = langVal;
+          document.getElementById('artSecLang').value = langVal;
+        }
+        if (titleVal) {
+          art.secondaryTitle = titleVal;
+          document.getElementById('artSecTitle').value = titleVal;
+        }
+        if (parsedSec.length > 0) {
+          const textBlocks = (art.blocks || []).filter((b) => ['PARAGRAPH', 'HEADING', 'QUOTE', 'CALLOUT'].includes(b.type));
+          if (pasteApplyMode === 'replace') {
+            textBlocks.forEach((b, idx) => {
+              b.secondaryText = parsedSec[idx] ? parsedSec[idx].text : '';
+              b.secondaryTitle = (parsedSec[idx] && parsedSec[idx].title) ? parsedSec[idx].title : '';
+            });
+          } else {
+            let writePtr = textBlocks.findIndex((b) => !(b.secondaryText || '').trim());
+            if (writePtr < 0) writePtr = textBlocks.length;
+            parsedSec.forEach((p, offset) => {
+              const slot = textBlocks[writePtr + offset];
+              if (slot) {
+                slot.secondaryText = p.text;
+                if (p.title) slot.secondaryTitle = p.title;
+              }
+            });
+          }
+          syncSecondaryBodyFromBlocks(art);
+          bilingualEditorOpen = true;
+          document.getElementById('bilingualDrawer').classList.remove('hidden');
+          document.getElementById('bilingualToggleBtn')?.classList.add('active');
+          appliedTotal += parsedSec.length;
+        }
+      }
+
+      closePasteModal();
+      markDirty(true, true);
+      renderBlocksTimeline();
+      renderAllPreviews();
+      flushUndoStep();
+      showToast(`${pasteApplyMode === 'replace' ? 'Updated' : 'Appended'} ${appliedTotal} blocks`);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', boot);
+  </script>
+</body>
+</html>

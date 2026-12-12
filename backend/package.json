@@ -1,0 +1,13 @@
+{
+  "name": "folio-press-backend",
+  "version": "1.0.0",
+  "description": "Shared magazine publishing, PDF hosting, and multimedia streaming backend for FOLIO // PRESS",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
